@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mobile Shop & Qistain</title>
+<title>Easy Instalment</title>
 <meta name="theme-color" content="#4f46e5">
 <style>
 *{box-sizing:border-box}
@@ -1229,7 +1229,7 @@ const _settings2=views.settings;views.settings=()=>{_settings2();if(!cloudOn()||
  <label>Address</label><input id="ws_ad" value="${esc(t.address||db.settings.address||'')}">
  <div class="row"><div><label>Shop timing</label><input id="ws_hr" value="${esc(t.hours||'')}" placeholder="e.g. 11am - 10pm (Friday off)"></div><div><label>Google Maps link (optional)</label><input id="ws_map" value="${esc(t.map||'')}"></div></div>
  <button class="btn" onclick="webSiteSave()">Save website text</button></div>`)};
-async function webSiteSave(){const t={tagline:val('ws_tag'),about:$('ws_about').value.trim(),phone:val('ws_ph'),whatsapp:val('ws_wa'),address:val('ws_ad'),hours:val('ws_hr'),map:val('ws_map')};
+async function webSiteSave(){const t={pct:db.settings.defaultPercent,tagline:val('ws_tag'),about:$('ws_about').value.trim(),phone:val('ws_ph'),whatsapp:val('ws_wa'),address:val('ws_ad'),hours:val('ws_hr'),map:val('ws_map')};
  db.settings.site=t;save();if(!navigator.onLine)return alert('No internet. Saved on phone, will not show on website until online.');
  const{error}=await CL.sb.from('site_content').upsert({shop_id:shopId(),page:'site',content:t,updated_at:new Date().toISOString()},{onConflict:'shop_id,page'});if(error)return alert(error.message);await cloudSaveShop();toast('Website updated')}
 
