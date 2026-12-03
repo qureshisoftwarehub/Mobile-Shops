@@ -1,0 +1,8 @@
+{
+  "app": "mobileshop",
+  "supabaseUrl": "https://llkurtvdgnslfiabprct.supabase.co",
+  "supabaseKey": "sb_publishable_ZxwASJtAd8Wl-WMX8zjgBg_uKcwggKu",
+  "schema": "mobileshop",
+  "usersFunction": "mobileshop-users",
+  "updated": "2026-12-03"
+}
