@@ -196,6 +196,7 @@ function render(){
   if(cloudOn()){
     if(!CL.member||!role)return renderCloudLogin();
     if(CL.member.role==='investor')return renderInvestorPortal();
+    if(CL.member.role==='admin')return renderSuperAdmin();
     if(!db){$('app').innerHTML=`<div class="login card"><h2>⏳ ${'Loading data...'}</h2><p class="muted">${esc(CL.err)}</p><button class="btn sec full" onclick="cloudSync(true)">Try again</button><button class="btn sec full" onclick="cloudLogout()">Logout</button></div>`;return}
   }else{
   if(!db){return renderSetup()}
@@ -821,9 +822,9 @@ async function cloudInit(){
   if(!CL.cfg)return; // config nahi: purana (sirf phone) tareeqa
   // Purana sirf-phone data alag rakh do (baad mein upload ka option)
   if(db&&!lsGet('ms_shop',null)&&!localStorage.getItem(CK.legacy)){try{localStorage.setItem(CK.legacy,JSON.stringify(db))}catch(e){}db=null;try{localStorage.removeItem(KEY)}catch(e){}}
-  if(CL.member&&(db||CL.member.role==='investor')){role=CL.member.role}
+  if(CL.member&&(db||CL.member.role==='investor'||CL.member.role==='admin')){role=CL.member.role}
   if(window.supabase){CL.sb=window.supabase.createClient(CL.cfg.supabaseUrl,CL.cfg.supabaseKey,{db:{schema:CL.cfg.schema||'mobileshop'},auth:{persistSession:true,autoRefreshToken:true,storageKey:'ms_auth'}})}
-  if(CL.sb&&CL.member){const{data}=await CL.sb.auth.getSession();if(!data||!data.session){if(!db||CL.member.role==='investor'){CL.member=null;lsSet(CK.member,null);role=null}}}
+  if(CL.sb&&CL.member){const{data}=await CL.sb.auth.getSession();if(!data||!data.session){if(!db||CL.member.role==='investor'||CL.member.role==='admin'){CL.member=null;lsSet(CK.member,null);role=null}}}
   CL.ready=true;
   window.addEventListener('online',()=>cloudSync());
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cloudSync()});
@@ -849,6 +850,8 @@ async function cloudLogin(){
   $('cl_btn').disabled=true;$('cl_msg').textContent='Logging in...';
   const{error}=await CL.sb.auth.signInWithPassword({email:login+'@'+code+'.mobileshop.local',password:pw});
   if(error){$('cl_btn').disabled=false;$('cl_msg').textContent='';return alert('Wrong login name or password')}
+  if(code==='admin'){const{data:ia}=await CL.sb.rpc('am_admin');if(!ia){await CL.sb.auth.signOut();$('cl_btn').disabled=false;$('cl_msg').textContent='';return alert('Wrong login name or password')}
+    lsSet(CK.last,{code,login});CL.member={role:'admin',name:'Super Admin',shop_id:null,shop_code:'admin'};lsSet(CK.member,CL.member);lsSet('ms_shop',null);db=null;role='admin';render();return}
   const{data:ms,error:e2}=await CL.sb.rpc('my_memberships');
   const m=(ms||[]).find(x=>x.shop_code===code&&['owner','staff','investor'].includes(x.role));
   if(e2||!m){await CL.sb.auth.signOut();$('cl_btn').disabled=false;$('cl_msg').textContent='';return alert('This login has no access to this shop')}
@@ -949,7 +952,7 @@ async function cloudPull(force){
 
 // ---------- Sync (pehle bhejo, phir lao) ----------
 async function cloudSync(force){
-  if(!CL.sb||!shopId()||CL.busy||CL.member.role==='investor')return;if(!navigator.onLine){cloudBadge();return}
+  if(!CL.sb||!shopId()||CL.busy||CL.member.role==='investor'||CL.member.role==='admin')return;if(!navigator.onLine){cloudBadge();return}
   CL.busy=true;cloudBadge();
   try{const{data}=await CL.sb.auth.getSession();if(!data.session){CL.err='login';CL.busy=false;cloudBadge();return}
     const ok=await cloudPush();
@@ -1121,8 +1124,74 @@ function addEyes(root){(root||document).querySelectorAll('input[type=password]:n
  const b=document.createElement('button');b.type='button';b.className='eye';b.textContent='👁';b.title='Show password';b.onclick=()=>{const s=inp.type==='password';inp.type=s?'text':'password';b.textContent=s?'🙈':'👁';b.title=s?'Hide password':'Show password'};w.appendChild(b)})}
 new MutationObserver(()=>addEyes()).observe(document.body,{childList:true,subtree:true});
 
+
+// =====================================================================
+// ---------- Super Admin (sirf developer) ----------
+// =====================================================================
+function fmtDT(s){if(!s)return'Never';const d=new Date(s);return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
+function agoTxt(s){if(!s)return'';const m=Math.floor((Date.now()-new Date(s))/60000);return m<60?m+' min ago':m<1440?Math.floor(m/60)+' hours ago':Math.floor(m/1440)+' days ago'}
+async function renderSuperAdmin(){
+ $('app').innerHTML=`<header><div><b>🛡️ Super Admin</b><br><small>Qureshi Software Hub</small></div><div><button class="btn sec sm" onclick="cloudLogout()">Logout</button></div></header><main id="main"><div class="card"><p>⏳ Loading...</p></div></main>`;
+ if(!navigator.onLine){$('main').innerHTML='<div class="card"><p class="muted">No internet.</p><button class="btn" onclick="renderSuperAdmin()">Try again</button></div>';return}
+ const{data,error}=await CL.sb.rpc('admin_overview');if(error){$('main').innerHTML='<div class="card"><p class="muted">'+esc(error.message)+'</p><button class="btn" onclick="renderSuperAdmin()">Try again</button></div>';return}
+ const shops=data||[];const logins=shops.reduce((a,s)=>a+s.members.length,0);
+ const roleTag=r=>({owner:'👑 Owner',staff:'🧑‍💼 Staff',investor:'🤝 Investor',customer:'👤 Customer'}[r]||r);
+ $('main').innerHTML=`<div class="hello"><div><small>${greet()},</small><b>Super Admin 🛡️</b><span>Only you can see this page</span></div><div class="hdate"><b>${shops.length}</b><span>Shops</span><small>${logins} logins</small></div></div>
+ ${shops.map(s=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><h2 style="margin:0">🏪 ${esc(s.name)}</h2><span class="muted">Code: <b>${esc(s.code)}</b> · ${s.customers} customers · ${s.plans} instalment accounts<br>Last entry: ${s.last_entry?fmtDT(s.last_entry)+' ('+agoTxt(s.last_entry)+')':'None yet'}</span></div><span class="pill ${s.active?'p-ok':'p-late'}">${s.active?'Active':'Disabled'}</span></div>
+  <h3>Logins</h3>${s.members.map(m=>`<div class="item"><div><b>${esc(m.name)}</b> <span class="muted">${roleTag(m.role)}</span> ${m.active?'':'<span class="pill p-late">Disabled</span>'}<br><span class="muted">Login: <b>${esc(m.login||'')}</b> · Last login: ${fmtDT(m.last_sign_in)}${m.last_sign_in?' ('+agoTxt(m.last_sign_in)+')':''}</span></div><div style="white-space:nowrap"><button class="btn sec sm" onclick="saPw('${m.id}')">Password</button> <button class="btn ${m.active?'red':''} sm" onclick="saMember('${m.id}',${!m.active})">${m.active?'Disable':'Enable'}</button></div></div>`).join('')||'<p class="muted">No logins</p>'}
+  <details style="margin-top:10px"><summary class="btn sec sm">➕ Add staff / partner login</summary><div class="row"><div><label>Name</label><input id="sa_n_${s.id}"></div><div><label>Role</label><select id="sa_r_${s.id}"><option value="staff">Staff (limited)</option><option value="owner">Partner / 2nd Owner (full)</option></select></div></div><div class="row"><div><label>Login name</label><input id="sa_l_${s.id}" autocapitalize="none"></div><div><label>Password (min 6)</label><input id="sa_p_${s.id}"></div></div><button class="btn" onclick="saAddMember('${s.id}')">Create login</button></details>
+  <div style="margin-top:10px"><button class="btn ${s.active?'red':''} sm" onclick="saShop('${s.id}',${!s.active})">${s.active?'Disable this shop':'Enable this shop'}</button></div></div>`).join('')}
+ <div class="card"><h2>➕ New Shop (new client)</h2><div class="row"><div><label>Shop name</label><input id="ns_name" placeholder="e.g. Ali Mobile Zone"></div><div><label>Shop code (small letters)</label><input id="ns_code" autocapitalize="none" placeholder="e.g. alimobile"></div></div>
+  <div class="row"><div><label>Owner name</label><input id="ns_on"></div><div><label>Phone</label><input id="ns_ph" inputmode="tel"></div></div>
+  <div class="row"><div><label>Owner login name</label><input id="ns_ol" autocapitalize="none"></div><div><label>Owner password (min 6)</label><input id="ns_op"></div></div><button class="btn" onclick="saNewShop()">Create shop</button></div>
+ <div class="card"><h2>🔑 Change my password</h2><div class="row"><div><label>New password</label><input id="st_pw1" type="password"></div><div><label>Repeat</label><input id="st_pw2" type="password"></div></div><button class="btn" onclick="cloudMyPw()">Change password</button></div>`;
+}
+async function saFn(body){const{data,error}=await CL.sb.functions.invoke(CL.cfg.usersFunction||'mobileshop-users',{body});if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(m)}if(data&&data.error)throw new Error(data.error);return data}
+async function saPw(mid){const p=prompt('New password for this login (min 6)');if(!p)return;if(p.length<6)return alert('At least 6');try{await saFn({action:'admin_set_password',member_id:mid,password:p});alert('Password changed. New password: '+p)}catch(e){alert(e.message)}}
+async function saMember(mid,on){if(!on&&!confirm('Disable this login?'))return;const{error}=await CL.sb.rpc('admin_set_member_active',{p_member:mid,p_active:on});if(error)return alert(error.message);renderSuperAdmin()}
+async function saShop(sid,on){if(!on&&!confirm('Disable this whole shop? Nobody of this shop can use the app until you enable it again.'))return;const{error}=await CL.sb.rpc('admin_set_shop_active',{p_shop:sid,p_active:on});if(error)return alert(error.message);renderSuperAdmin()}
+async function saAddMember(sid){const n=val('sa_n_'+sid),r=val('sa_r_'+sid),l=val('sa_l_'+sid).toLowerCase(),p=val('sa_p_'+sid);if(!n||!l||!p)return alert('Name, login name and password are required');
+ try{await saFn({action:'admin_create_member',shop_id:sid,role:r,name:n,login:l,password:p});alert('Login created');renderSuperAdmin()}catch(e){alert(e.message)}}
+async function saNewShop(){const b={action:'admin_create_shop',name:val('ns_name'),code:val('ns_code').toLowerCase(),owner_name:val('ns_on'),phone:val('ns_ph'),owner_login:val('ns_ol').toLowerCase(),owner_password:val('ns_op')};
+ if(!b.name||!b.code||!b.owner_name||!b.owner_login||!b.owner_password)return alert('Fill all fields');try{await saFn(b);alert('Shop created. Code: '+b.code+', login: '+b.owner_login);renderSuperAdmin()}catch(e){alert(e.message)}}
+
+// =====================================================================
+// ---------- Staff: sirf apna khata + stock + wasooli + cash sale ----------
+// =====================================================================
+const isStaff=()=>role==='staff';
+const STAFF_TABS=['home','wasooli','sale','stock'];
+const _go=go;go=function(t){if(isStaff()&&!STAFF_TABS.includes(t))t='home';_go(t)};
+const _bottomNav=bottomNav;bottomNav=function(){if(!isStaff())return _bottomNav();const on=k=>k===tab?'on':'';
+ return`<nav class="bottom"><button class="${on('home')}" onclick="go('home')">${svg('home')}<span>My Account</span></button><button class="${on('wasooli')}" onclick="go('wasooli')">${svg('users')}<span>Collect</span></button><button class="plus" onclick="plusMenu()">${svg('plus')}</button><button class="${on('stock')}" onclick="go('stock')">${svg('stock')}<span>Stock</span></button><button onclick="sideMenu()">${svg('more')}<span>Menu</span></button></nav>`};
+const _QA=QA;QA=function(){const a=_QA();return isStaff()?a.filter(x=>/wasooli|sale/.test(x.go)):a};
+const _sideMenu=sideMenu;sideMenu=function(){if(!isStaff())return _sideMenu();const it=(t,ic,l)=>`<button class="mitem ${tab===t?'on':''}" onclick="sheetGo('${t}')"><span>${ic}</span>${l}</button>`;
+ $('sheet').innerHTML=`<h2>☰ Menu</h2><p class="muted">${esc(db.settings.shop)} · ${esc(whoName())} (Staff)</p><div class="mlist">${it('home','👤','My Account')}${it('wasooli','💰','Receive Instalment')}${it('sale','🛒','Cash Sale')}${it('stock','📦','Stock')}<button class="mitem" onclick="closeM();logout()"><span>🚪</span>Logout</button></div><button class="btn sec full" onclick="closeM()">Close</button>`;$('modal').classList.add('show')};
+const _home2=views.home;views.home=()=>{if(!isStaff())return _home2();
+ const me=whoName(),t=today(),mo=t.slice(0,7);const P=[];db.plans.forEach(p=>(p.payments||[]).forEach(x=>{if(x.by===me)P.push({p,x})}));const S=db.sales.filter(s=>s.by===me);
+ const sum=a=>a.reduce((s,o)=>s+(o.x?o.x.amount+(o.x.fine||0):o.total),0);const pt=P.filter(o=>o.x.date===t),pm=P.filter(o=>(o.x.date||'').startsWith(mo)),st=S.filter(s=>s.date===t),sm=S.filter(s=>(s.date||'').startsWith(mo));
+ const d=new Date();
+ $('main').innerHTML=`<div class="hello"><div><small>${greet()},</small><b>${esc(me)} 👋</b><span>${esc(db.settings.shop)} · Staff</span></div><div class="hdate"><b>${d.getDate()}</b><span>${d.toLocaleDateString('en-GB',{month:'short'})}</span><small>${d.toLocaleDateString('en-GB',{weekday:'short'})}</small></div></div>
+ <div class="quick" style="grid-template-columns:1fr 1fr">${QA().map(a=>`<button onclick="${a.go}"><span style="background:${a.c}">${a.i}</span>${a.t}</button>`).join('')}</div>
+ <div class="card"><h2>👤 My Account</h2><div class="stats"><button class="stat statbtn"><span>I collected today</span><b>${rs(sum(pt))}</b><i>${pt.length} payments</i></button><button class="stat statbtn"><span>My cash sales today</span><b>${rs(sum(st))}</b><i>${st.length} bills</i></button><button class="stat statbtn"><span>Collected this month</span><b>${rs(sum(pm))}</b><i>${pm.length} payments</i></button><button class="stat statbtn"><span>Cash sales this month</span><b>${rs(sum(sm))}</b><i>${sm.length} bills</i></button></div>
+ <p class="muted">Total cash with me today: <b>${rs(sum(pt)+sum(st))}</b></p></div>
+ <div class="card"><h2>Today's entries</h2>${[...pt.map(o=>`<div class="item"><div><b>${esc(cust(o.p.customerId)?.name||'')}</b><br><span class="muted">Instalment ${o.x.note?'· '+esc(o.x.note):''}</span></div><b>${rs(o.x.amount+(o.x.fine||0))}</b></div>`),...st.map(s=>`<div class="item"><div><b>Cash sale</b><br><span class="muted">${(s.items||[]).length} items</span></div><b>${rs(s.total)}</b></div>`)].join('')||'<p class="muted">No entries today</p>'}</div>
+ ${cloudOn()?`<div class="card"><h2>🔑 Change my password</h2><div class="row"><div><label>New password</label><input id="st_pw1" type="password"></div><div><label>Repeat</label><input id="st_pw2" type="password"></div></div><button class="btn" onclick="cloudMyPw()">Change password</button></div>`:''}`};
+const _stock2=views.stock;views.stock=()=>{if(!isStaff())return _stock2();const q=(window._sq||'').toLowerCase();
+ const mob=db.mobiles.filter(m=>m.status==='stock'&&(!q||(m.model+' '+m.imei).toLowerCase().includes(q))),acc=db.accessories.filter(a=>!q||a.name.toLowerCase().includes(q));
+ $('main').innerHTML=`<div class="card"><h2>📦 Stock</h2><input id="sq" placeholder="Search model, IMEI or item" value="${esc(window._sq||'')}" oninput="window._sq=this.value;views.stock();setTimeout(()=>{const e=$('sq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},0)">
+ <h3>📱 Mobiles in stock (${mob.length})</h3>${mob.map(m=>`<div class="item"><div><b>${esc(m.model)}</b><br><span class="muted">IMEI ${esc(m.imei)}</span></div><b>${rs(m.price)}</b></div>`).join('')||'<p class="muted">None</p>'}
+ <h3>🎧 Accessories (${acc.length})</h3>${acc.map(a=>`<div class="item"><div><b>${esc(a.name)}</b><br><span class="muted">${a.qty} in stock</span></div><b>${rs(a.price)}</b></div>`).join('')||'<p class="muted">None</p>'}</div>`};
+
+// Malik ke liye Staff screen: sirf dekhna (staff Qureshi Software Hub dalta hai)
+cloudStaffView=async function(){
+ $('main').innerHTML=`<div class="card"><h2>🧑‍💼 Staff</h2><p>Staff accounts are added by <b>Qureshi Software Hub</b>. To add a new staff member, change a password or close a staff login, please contact us.</p><div id="sf_list"><p class="muted">⏳</p></div></div>`;
+ if(!navigator.onLine){$('sf_list').innerHTML='<p class="muted">No internet</p>';return}
+ const{data,error}=await CL.sb.from('members').select('name,login,role,active').eq('shop_id',shopId()).in('role',['staff','owner']).order('created_at');
+ if(error){$('sf_list').innerHTML='<p class="muted">'+esc(error.message)+'</p>';return}
+ $('sf_list').innerHTML=data.map(x=>`<div class="item"><div><b>${esc(x.name)}</b> <span class="muted">${x.role==='owner'?'👑 Owner':'Staff'}</span><br><span class="muted">Login: ${esc(x.login||'')}</span></div><span class="pill ${x.active?'p-ok':'p-late'}">${x.active?'Active':'Disabled'}</span></div>`).join('')||'<p class="muted">No staff yet</p>'};
+
 window.CL=CL;window.__clBoot=true;render();
-cloudInit().catch(e=>console.error(e)).finally(()=>{window.__clBoot=false;window.__clReady=true;if(CL.member&&(db||CL.member.role==='investor'))role=CL.member.role;render()});
+cloudInit().catch(e=>console.error(e)).finally(()=>{window.__clBoot=false;window.__clReady=true;if(CL.member&&(db||CL.member.role==='investor'||CL.member.role==='admin'))role=CL.member.role;render()});
 </script>
 </body>
 </html>
