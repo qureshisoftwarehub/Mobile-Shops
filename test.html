@@ -705,9 +705,9 @@ const photoDel=k=>phTx('readwrite',s=>s.delete(k));
 const photoClear=()=>phTx('readwrite',s=>s.clear());
 async function photoAll(){const d=await idb();return new Promise((ok,no)=>{const out={};const t=d.transaction('p','readonly');const r=t.objectStore('p').openCursor();r.onsuccess=()=>{const c=r.result;if(c){out[c.key]=c.value;c.continue()}};t.oncomplete=()=>ok(out);t.onerror=()=>no(t.error)})}
 function compressImage(file){return new Promise((ok,no)=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{const M=900;let w=img.width,h=img.height;if(w>M||h>M){const r=Math.min(M/w,M/h);w=Math.round(w*r);h=Math.round(h*r)}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.65))};img.onerror=no;img.src=u})}
-const PHOTO_SLOTS=[['photo','Customer ki photo'],['cnicF','CNIC aage'],['cnicB','CNIC peeche'],['gF','Zamin CNIC aage'],['gB','Zamin CNIC peeche']];
+const PHOTO_SLOTS=[['photo','Customer ki photo']];
 const pendingPhotos={};
-function photoInputs(p){pendingPhotos[p]={};return`<h3>Photos (CNIC aur customer)</h3><div class="phgrid">${PHOTO_SLOTS.map(([k,l])=>`<label class="phslot"><img id="${p}_ph_${k}" alt=""><span>📷 ${l}</span><input type="file" accept="image/*" capture="environment" style="display:none" onchange="pickPhoto('${p}','${k}',this)"></label>`).join('')}</div>`}
+function photoInputs(p){pendingPhotos[p]={};return`<h3>Customer photo</h3><div class="phgrid">${PHOTO_SLOTS.map(([k,l])=>`<label class="phslot"><img id="${p}_ph_${k}" alt=""><span>📷 ${l}</span><input type="file" accept="image/*" capture="environment" style="display:none" onchange="pickPhoto('${p}','${k}',this)"></label>`).join('')}</div>`}
 async function pickPhoto(p,k,inp){const f=inp.files[0];if(!f)return;try{const d=await compressImage(f);pendingPhotos[p][k]=d;const im=$(p+'_ph_'+k);im.src=d;im.parentElement.classList.add('has')}catch(e){alert('Photo nahi khuli')}}
 async function commitPhotos(p,cid){const ph=pendingPhotos[p]||{};for(const k in ph)await photoPut(cid+'_'+k,ph[k]);pendingPhotos[p]={}}
 async function loadCustPhotos(cid){for(const[k]of PHOTO_SLOTS){const im=$('cp_'+k);if(!im)continue;try{const d=await photoGet(cid+'_'+k);if(d){im.src=d;im.parentElement.classList.add('has')}}catch(e){}}}
@@ -877,8 +877,8 @@ function toRows(d){
   const mob={};(d.mobiles||[]).forEach(m=>mob[m.id]=m);
   (d.customers||[]).forEach(c=>R.customers.push({id:c.id,shop_id:sid,name:c.name||'-',phone:c.phone||null,cnic:c.cnic||null,address:c.address||null,guarantor:{name:c.gName||'',phone:c.gPhone||'',cnic:c.gCnic||''},is_defaulter:!!c.defaulter,extra:c}));
   (d.dealers||[]).forEach(x=>R.dealers.push({id:x.id,shop_id:sid,name:x.name||'-',phone:x.phone||null,data:x}));
-  (d.mobiles||[]).forEach(m=>{R.products.push({id:m.id,shop_id:sid,kind:'mobile',name:m.model||'Mobile',imei:m.imei||null,barcode:m.ean||null,sale_price:+m.price||0,qty:m.status==='stock'?1:0,status:m.status==='stock'?'in_stock':'sold',data:omit(m,['cost'])});R.costs.push({shop_id:sid,ref_type:'product',ref_id:m.id,cost:+m.cost||0})});
-  (d.accessories||[]).forEach(a=>{R.products.push({id:a.id,shop_id:sid,kind:'accessory',name:a.name||'-',sale_price:+a.price||0,qty:Math.max(0,Math.round(+a.qty||0)),status:'in_stock',data:omit(a,['cost'])});R.costs.push({shop_id:sid,ref_type:'product',ref_id:a.id,cost:+a.cost||0})});
+  (d.mobiles||[]).forEach(m=>{R.products.push({id:m.id,shop_id:sid,kind:'mobile',name:m.model||'Mobile',imei:m.imei||null,barcode:m.ean||null,sale_price:+m.price||0,qty:m.status==='stock'?1:0,status:m.status==='stock'?'in_stock':'sold',show_in_catalog:!!(webOf('mobile',m.model)||{}).show,data:{...omit(m,['cost']),web:webOf('mobile',m.model)}});R.costs.push({shop_id:sid,ref_type:'product',ref_id:m.id,cost:+m.cost||0})});
+  (d.accessories||[]).forEach(a=>{R.products.push({id:a.id,shop_id:sid,kind:'accessory',name:a.name||'-',sale_price:+a.price||0,qty:Math.max(0,Math.round(+a.qty||0)),status:'in_stock',show_in_catalog:!!(webOf('acc',a.name)||{}).show,data:{...omit(a,['cost']),web:webOf('acc',a.name)}});R.costs.push({shop_id:sid,ref_type:'product',ref_id:a.id,cost:+a.cost||0})});
   Object.entries(d.models||{}).forEach(([e,v])=>{if(e)R.models.push({id:'m:'+e,shop_id:sid,ean:e,kind:'mobile',name:(v&&v.name)||e,data:v||{}})});
   (d.plans||[]).forEach(p=>{const m=mob[p.mobileId];const s0=(p.schedule||[])[0]||{};
     R.plans.push({id:p.id,shop_id:sid,customer_id:p.customerId,product_id:m?m.id:null,item_name:p.item||'Mobile',imei:m?m.imei:null,total_price:+p.total||0,advance:+p.advance||0,profit_percent:p.percent==null?null:+p.percent,months:Math.max(1,+p.months||(p.schedule||[]).length||1),installment_amount:+s0.amount||0,start_date:s0.due||p.date||today(),status:(p.schedule&&remaining(p)<=0)?'completed':'active',data:omit(p,['payments','cost'])});
@@ -937,7 +937,7 @@ async function cloudPull(force){
     const old=db||{};const n={settings:{...(old.settings||{}),...(shop.settings||{}),shop:shop.name,phone:shop.phone||'',address:shop.address||''},staff:[],models:{},customers:[],plans:[],sales:[],mobiles:[],accessories:[],dealers:[],dealerTx:[]};
     if(n.settings.defaultPercent==null)n.settings.defaultPercent=20;if(n.settings.defaultFine==null)n.settings.defaultFine=0;
     cu.forEach(r=>{const e=r.extra||{};if(e._deleted)return;const g=r.guarantor||{};n.customers.push({...e,id:r.id,name:r.name,phone:r.phone||'',cnic:r.cnic||'',address:r.address||'',gName:g.name||'',gPhone:g.phone||'',gCnic:g.cnic||'',defaulter:!!r.is_defaulter})});
-    pr.forEach(r=>{const d=r.data||{};if(d._deleted)return;if(r.kind==='mobile')n.mobiles.push({...d,id:r.id,model:r.name,imei:r.imei||'',ean:r.barcode||'',price:+r.sale_price,cost:cost['product:'+r.id]??(+d.cost||0),status:r.status==='in_stock'?'stock':(d.status&&d.status!=='stock'?d.status:'sold')});else n.accessories.push({...d,id:r.id,name:r.name,qty:r.qty,price:+r.sale_price,cost:cost['product:'+r.id]??(+d.cost||0)})});
+    pr.forEach(r=>{const d=r.data||{};if(d._deleted)return;delete d.web;if(r.kind==='mobile')n.mobiles.push({...d,id:r.id,model:r.name,imei:r.imei||'',ean:r.barcode||'',price:+r.sale_price,cost:cost['product:'+r.id]??(+d.cost||0),status:r.status==='in_stock'?'stock':(d.status&&d.status!=='stock'?d.status:'sold')});else n.accessories.push({...d,id:r.id,name:r.name,qty:r.qty,price:+r.sale_price,cost:cost['product:'+r.id]??(+d.cost||0)})});
     mo.forEach(r=>{if(r.ean)n.models[r.ean]={...(r.data||{}),name:r.name}});
     dl.forEach(r=>{const d=r.data||{};if(d._deleted)return;n.dealers.push({...d,id:r.id,name:r.name,phone:r.phone||''})});
     dt.forEach(r=>{if(r.cancelled)return;n.dealerTx.push({...(r.data||{}),id:r.id,dealerId:r.dealer_id,date:r.tx_date,type:r.type==='purchase'?'buy':'pay',amount:+r.amount,note:r.note||''})});
@@ -1014,7 +1014,7 @@ async function cloudAddStaff(){const n=val('sf_n'),l=val('sf_l').toLowerCase(),p
 async function cloudStaffToggle(id,on){if(!on&&!confirm('Disable this staff login?'))return;try{await usersFn({action:'set_active',member_id:id,active:on});cloudStaffView()}catch(e){alert(e.message)}}
 async function cloudStaffPw(id){const pw=prompt('New password (min 6)');if(!pw)return;if(pw.length<6)return alert('At least 6');try{await usersFn({action:'set_password',member_id:id,password:pw});toast('Password changed')}catch(e){alert(e.message)}}
 async function cloudMyPw(){const a=val('st_pw1'),b=val('st_pw2');if(a.length<6)return alert('Password must be at least 6');if(a!==b)return alert('Both passwords must match');const{error}=await CL.sb.auth.updateUser({password:a});if(error)return alert(error.message);$('st_pw1').value='';$('st_pw2').value='';toast('Password changed')}
-async function cloudSaveShop(){if(role!=='owner'||!CL.sb)return;const s=db.settings;const{error}=await CL.sb.from('shops').update({name:s.shop,phone:s.phone||null,address:s.address||null,settings:{defaultPercent:s.defaultPercent,defaultFine:s.defaultFine,printerWidth:s.printerWidth,terms:s.terms}}).eq('id',shopId());if(error)toast('Shop details not uploaded')}
+async function cloudSaveShop(){if(role!=='owner'||!CL.sb)return;const s=db.settings;const{error}=await CL.sb.from('shops').update({name:s.shop,phone:s.phone||null,address:s.address||null,settings:{defaultPercent:s.defaultPercent,defaultFine:s.defaultFine,printerWidth:s.printerWidth,terms:s.terms,webItems:s.webItems||{},site:s.site||{}}}).eq('id',shopId());if(error)toast('Shop details not uploaded')}
 
 
 // =====================================================================
@@ -1137,7 +1137,7 @@ async function renderSuperAdmin(){
  const shops=data||[];const logins=shops.reduce((a,s)=>a+s.members.length,0);
  const roleTag=r=>({owner:'👑 Owner',staff:'🧑‍💼 Staff',investor:'🤝 Investor',customer:'👤 Customer'}[r]||r);
  $('main').innerHTML=`<div class="hello"><div><small>${greet()},</small><b>Super Admin 🛡️</b><span>Only you can see this page</span></div><div class="hdate"><b>${shops.length}</b><span>Shops</span><small>${logins} logins</small></div></div>
- ${shops.map(s=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><h2 style="margin:0">🏪 ${esc(s.name)}</h2><span class="muted">Code: <b>${esc(s.code)}</b> · ${s.customers} customers · ${s.plans} instalment accounts<br>Last entry: ${s.last_entry?fmtDT(s.last_entry)+' ('+agoTxt(s.last_entry)+')':'None yet'}</span></div><span class="pill ${s.active?'p-ok':'p-late'}">${s.active?'Active':'Disabled'}</span></div>
+ ${shops.map(s=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><h2 style="margin:0">🏪 ${esc(s.name)}</h2><span class="muted">Code: <b>${esc(s.code)}</b> · ${s.customers} customers · ${s.plans} instalment accounts<br>Last entry: ${s.last_entry?fmtDT(s.last_entry)+' ('+agoTxt(s.last_entry)+')':'None yet'}<br>Storage used: <b>${((s.storage_bytes||0)/1048576).toFixed(1)} MB</b> (${s.files||0} photos)</span></div><span class="pill ${s.active?'p-ok':'p-late'}">${s.active?'Active':'Disabled'}</span></div>
   <h3>Logins</h3>${s.members.map(m=>`<div class="item"><div><b>${esc(m.name)}</b> <span class="muted">${roleTag(m.role)}</span> ${m.active?'':'<span class="pill p-late">Disabled</span>'}<br><span class="muted">Login: <b>${esc(m.login||'')}</b> · Last login: ${fmtDT(m.last_sign_in)}${m.last_sign_in?' ('+agoTxt(m.last_sign_in)+')':''}</span></div><div style="white-space:nowrap"><button class="btn sec sm" onclick="saPw('${m.id}')">Password</button> <button class="btn ${m.active?'red':''} sm" onclick="saMember('${m.id}',${!m.active})">${m.active?'Disable':'Enable'}</button></div></div>`).join('')||'<p class="muted">No logins</p>'}
   <details style="margin-top:10px"><summary class="btn sec sm">➕ Add staff / partner login</summary><div class="row"><div><label>Name</label><input id="sa_n_${s.id}"></div><div><label>Role</label><select id="sa_r_${s.id}"><option value="staff">Staff (limited)</option><option value="owner">Partner / 2nd Owner (full)</option></select></div></div><div class="row"><div><label>Login name</label><input id="sa_l_${s.id}" autocapitalize="none"></div><div><label>Password (min 6)</label><input id="sa_p_${s.id}"></div></div><button class="btn" onclick="saAddMember('${s.id}')">Create login</button></details>
   <div style="margin-top:10px"><button class="btn ${s.active?'red':''} sm" onclick="saShop('${s.id}',${!s.active})">${s.active?'Disable this shop':'Enable this shop'}</button></div></div>`).join('')}
@@ -1189,6 +1189,49 @@ cloudStaffView=async function(){
  const{data,error}=await CL.sb.from('members').select('name,login,role,active').eq('shop_id',shopId()).in('role',['staff','owner']).order('created_at');
  if(error){$('sf_list').innerHTML='<p class="muted">'+esc(error.message)+'</p>';return}
  $('sf_list').innerHTML=data.map(x=>`<div class="item"><div><b>${esc(x.name)}</b> <span class="muted">${x.role==='owner'?'👑 Owner':'Staff'}</span><br><span class="muted">Login: ${esc(x.login||'')}</span></div><span class="pill ${x.active?'p-ok':'p-late'}">${x.active?'Active':'Disabled'}</span></div>`).join('')||'<p class="muted">No staff yet</p>'};
+
+
+// =====================================================================
+// ---------- Website ke liye maal (malik) ----------
+// =====================================================================
+const webKey=(kind,name)=>(kind==='mobile'?'m:':'a:')+String(name||'').trim().toLowerCase();
+function webOf(kind,name){return((db.settings.webItems||{})[webKey(kind,name)])||null}
+function webGroups(){const g={};db.mobiles.forEach(m=>{const k=webKey('mobile',m.model);(g[k]=g[k]||{k,kind:'mobile',name:m.model,price:m.price,stock:0}).stock+=m.status==='stock'?1:0;if(m.status==='stock')g[k].price=m.price});
+ db.accessories.forEach(a=>{const k=webKey('acc',a.name);g[k]={k,kind:'accessory',name:a.name,price:a.price,stock:a.qty}});return Object.values(g).sort((a,b)=>a.name.localeCompare(b.name))}
+function webCard(){if(!isOwner()||!cloudOn())return'';const gs=webGroups();const on=gs.filter(x=>((db.settings.webItems||{})[x.k]||{}).show).length;
+ return`<div class="card"><h2>🌐 Website</h2><p class="muted">Choose which items show on your website. Buying price never shows. Sold out items show "Out of stock" automatically.</p><p><b>${on}</b> of ${gs.length} items are on the website.</p>
+ ${gs.filter(x=>stockTab==='mob'?x.kind==='mobile':x.kind!=='mobile').map(x=>{const w=(db.settings.webItems||{})[x.k]||{};return`<div class="item"><div style="display:flex;gap:10px;align-items:center">${(w.images||[])[0]?`<img src="${esc(w.images[0])}" style="width:44px;height:44px;object-fit:cover;border-radius:8px">`:'<div class="av">🖼️</div>'}<div><b>${esc(x.name)}</b><br><span class="muted">${rs(x.price)} · ${x.stock} in stock${w.cat?' · '+esc(w.cat):''}</span></div></div><div style="white-space:nowrap"><span class="pill ${w.show?'p-ok':'p-none'}">${w.show?'On website':'Hidden'}</span> <button class="btn sec sm" onclick="webEdit('${esc(x.k)}')">Edit</button></div></div>`}).join('')||'<p class="muted">No items</p>'}</div>`}
+const _stock3=views.stock;views.stock=()=>{_stock3();if(!isStaff())$('main').insertAdjacentHTML('beforeend',webCard())};
+function webEdit(k){const g=webGroups().find(x=>x.k===k);if(!g)return;const w=JSON.parse(JSON.stringify((db.settings.webItems||{})[k]||{show:false,images:[]}));window._we={k,w};
+ const cats=[...new Set(Object.values(db.settings.webItems||{}).map(x=>x.cat).filter(Boolean))];
+ $('sheet').innerHTML=`<h2>🌐 ${esc(g.name)}</h2><p class="muted">${rs(g.price)} · ${g.stock} in stock</p>
+ <label style="display:flex;gap:10px;align-items:center;font-size:16px;margin:10px 0"><input type="checkbox" id="we_show" ${w.show?'checked':''} style="width:22px;height:22px"> Show on website</label>
+ <label>Category</label><input id="we_cat" list="we_cats" value="${esc(w.cat||'')}" placeholder="e.g. Tecno, Samsung, Chargers"><datalist id="we_cats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+ <label>Description (optional)</label><textarea id="we_desc" rows="3" placeholder="e.g. 8GB RAM, 128GB storage, 5000mAh battery, 1 year warranty">${esc(w.desc||'')}</textarea>
+ <label>Photos (max 4)</label><div class="phgrid" id="we_ph">${webPhHtml(w)}</div>
+ <button class="btn full" onclick="webSave()">Save</button><button class="btn sec full" onclick="closeM()">Cancel</button>`;$('modal').classList.add('show')}
+function webPhHtml(w){return (w.images||[]).map((u,i)=>`<div class="phslot has" style="cursor:default"><img src="${esc(u)}" style="display:block"><button class="btn red sm" style="position:absolute;top:4px;right:4px" onclick="webDelPh(${i})">x</button></div>`).join('')+((w.images||[]).length<4?`<label class="phslot"><span>📷 Add photo</span><input type="file" accept="image/*" style="display:none" onchange="webAddPh(this)"></label>`:'')}
+async function webAddPh(inp){const f=inp.files[0];if(!f)return;if(!navigator.onLine)return alert('Internet is needed to add photos');const w=window._we.w;if((w.images||[]).length>=4)return alert('Maximum 4 photos');
+ try{toast('Uploading photo...');const d=await compressImage(f);const b=await (await fetch(d)).blob();const path=shopId()+'/web/'+Date.now()+'-'+Math.random().toString(36).slice(2,7)+'.jpg';
+  const{error}=await CL.sb.storage.from('mobileshop-public').upload(path,b,{contentType:'image/jpeg'});if(error)throw error;
+  const u=CL.sb.storage.from('mobileshop-public').getPublicUrl(path).data.publicUrl;(w.images=w.images||[]).push(u);$('we_ph').innerHTML=webPhHtml(w);toast('Photo added')}catch(e){alert('Photo not uploaded: '+(e.message||e))}}
+async function webDelPh(i){const w=window._we.w;const u=w.images[i];w.images.splice(i,1);$('we_ph').innerHTML=webPhHtml(w);
+ try{const p=u.split('/mobileshop-public/')[1];if(p)await CL.sb.storage.from('mobileshop-public').remove([decodeURIComponent(p)])}catch(e){}}
+async function webSave(){const{k,w}=window._we;w.show=$('we_show').checked;w.cat=val('we_cat');w.desc=$('we_desc').value.trim();
+ db.settings.webItems=db.settings.webItems||{};db.settings.webItems[k]=w;save();await cloudSaveShop();closeM();toast('Saved');views.stock()}
+
+// Website ka text (malik, Settings mein)
+const _settings2=views.settings;views.settings=()=>{_settings2();if(!cloudOn()||!isOwner())return;const t=db.settings.site||{};
+ $('main').insertAdjacentHTML('afterbegin',`<div class="card"><h2>🌐 Website text</h2><p class="muted">This shows on your website: <b>${esc(location.host)}</b></p>
+ <label>Tagline (one line)</label><input id="ws_tag" value="${esc(t.tagline||'')}" placeholder="e.g. Latest mobiles on easy monthly instalments">
+ <label>About us</label><textarea id="ws_about" rows="4" placeholder="Tell customers about your shop">${esc(t.about||'')}</textarea>
+ <div class="row"><div><label>Phone</label><input id="ws_ph" value="${esc(t.phone||db.settings.phone||'')}" inputmode="tel"></div><div><label>WhatsApp number</label><input id="ws_wa" value="${esc(t.whatsapp||'')}" inputmode="tel" placeholder="e.g. 03001234567"></div></div>
+ <label>Address</label><input id="ws_ad" value="${esc(t.address||db.settings.address||'')}">
+ <div class="row"><div><label>Shop timing</label><input id="ws_hr" value="${esc(t.hours||'')}" placeholder="e.g. 11am - 10pm (Friday off)"></div><div><label>Google Maps link (optional)</label><input id="ws_map" value="${esc(t.map||'')}"></div></div>
+ <button class="btn" onclick="webSiteSave()">Save website text</button></div>`)};
+async function webSiteSave(){const t={tagline:val('ws_tag'),about:$('ws_about').value.trim(),phone:val('ws_ph'),whatsapp:val('ws_wa'),address:val('ws_ad'),hours:val('ws_hr'),map:val('ws_map')};
+ db.settings.site=t;save();if(!navigator.onLine)return alert('No internet. Saved on phone, will not show on website until online.');
+ const{error}=await CL.sb.from('site_content').upsert({shop_id:shopId(),page:'site',content:t,updated_at:new Date().toISOString()},{onConflict:'shop_id,page'});if(error)return alert(error.message);await cloudSaveShop();toast('Website updated')}
 
 window.CL=CL;window.__clBoot=true;render();
 cloudInit().catch(e=>console.error(e)).finally(()=>{window.__clBoot=false;window.__clReady=true;if(CL.member&&(db||CL.member.role==='investor'||CL.member.role==='admin'))role=CL.member.role;render()});

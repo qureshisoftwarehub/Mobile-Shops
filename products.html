@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mobiles on Easy Instalments</title>
+<meta name="description" content="Latest mobile phones and accessories on easy monthly instalments. See prices and stock online.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📱</text></svg>">
+<style>
+*{box-sizing:border-box}
+:root{--p:#4f46e5;--p2:#7c3aed;--ink:#0f172a;--mut:#64748b;--bg:#f6f7fb;--ok:#059669;--bad:#dc2626}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1100px;margin:auto;padding:0 16px}
+header{background:#fff;position:sticky;top:0;z-index:10;box-shadow:0 1px 8px #0f172a12}
+.nav{display:flex;align-items:center;justify-content:space-between;height:64px;gap:10px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
+.logo i{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--p),var(--p2));display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px}
+.links{display:flex;gap:4px;align-items:center}
+.links a{padding:8px 12px;border-radius:9px;font-size:15px;color:#334155}
+.links a.on,.links a:hover{background:#eef2ff;color:var(--p)}
+.links a.login{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;font-weight:600}
+.burger{display:none;border:0;background:#eef2ff;border-radius:9px;font-size:22px;width:42px;height:42px}
+@media(max-width:760px){.burger{display:block}.links{display:none;position:absolute;top:64px;left:0;right:0;background:#fff;flex-direction:column;align-items:stretch;padding:8px 16px 14px;box-shadow:0 8px 16px #0f172a14}.links.open{display:flex}.links a{padding:12px}}
+.hero{background:linear-gradient(135deg,#312e81,#6d28d9 60%,#9333ea);color:#fff;padding:56px 0 64px;position:relative;overflow:hidden}
+.hero h1{font-size:clamp(30px,5vw,48px);line-height:1.15;margin:0 0 12px}
+.hero p{font-size:18px;opacity:.9;max-width:560px;margin:0 0 24px}
+.hero:after{content:"📱";position:absolute;right:6%;bottom:-30px;font-size:220px;opacity:.12;transform:rotate(-12deg)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;padding:13px 20px;font-size:16px;font-weight:600;cursor:pointer;background:#fff;color:var(--p)}
+.btn.wa{background:#22c55e;color:#fff}.btn.pr{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff}.btn.gh{background:#ffffff22;color:#fff;border:1px solid #ffffff55}
+section{padding:44px 0}
+h2{font-size:28px;margin:0 0 6px}.sub{color:var(--mut);margin:0 0 22px}
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.feat{background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 10px #0f172a0d}.feat b{display:block;font-size:17px;margin:8px 0 4px}.feat span{font-size:30px}.feat p{margin:0;color:var(--mut);font-size:14.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px #0f172a0d;display:flex;flex-direction:column;transition:transform .15s}.card:hover{transform:translateY(-3px)}
+.card .im{aspect-ratio:1;background:#eef2ff;display:flex;align-items:center;justify-content:center;font-size:54px;overflow:hidden}.card .im img{width:100%;height:100%;object-fit:cover}
+.card .bd{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}.card .cat{font-size:12px;color:var(--p);font-weight:600}.card .nm{font-weight:600;font-size:15px}
+.price{font-size:19px;font-weight:800;color:var(--ink)}
+.st{font-size:12.5px;font-weight:600}.st.ok{color:var(--ok)}.st.no{color:var(--bad)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.tools input,.tools select{padding:11px 13px;border:1px solid #cbd5e1;border-radius:11px;font-size:15px;background:#fff}
+.tools input[type=search]{flex:1;min-width:200px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.chip{border:1px solid #c7d2fe;background:#fff;border-radius:30px;padding:7px 14px;font-size:14px;cursor:pointer}.chip.on{background:var(--p);color:#fff;border-color:var(--p)}
+.detail{display:grid;grid-template-columns:1fr 1fr;gap:28px;background:#fff;border-radius:18px;padding:22px;box-shadow:0 2px 10px #0f172a0d}
+@media(max-width:760px){.detail{grid-template-columns:1fr}}
+.gal .main{aspect-ratio:1;border-radius:14px;overflow:hidden;background:#eef2ff;display:flex;align-items:center;justify-content:center;font-size:90px}.gal .main img{width:100%;height:100%;object-fit:cover}
+.thumbs{display:flex;gap:8px;margin-top:8px}.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:10px;cursor:pointer;border:2px solid transparent}.thumbs img.on{border-color:var(--p)}
+.box{background:#fff;border-radius:18px;padding:24px;box-shadow:0 2px 10px #0f172a0d}
+.faq details{background:#fff;border-radius:14px;padding:14px 18px;margin-bottom:10px;box-shadow:0 2px 10px #0f172a0d}.faq summary{font-weight:600;cursor:pointer}.faq p{color:#475569;margin:8px 0 0}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.info div{background:#fff;border-radius:16px;padding:18px;box-shadow:0 2px 10px #0f172a0d}.info b{display:block;color:var(--mut);font-size:13px;font-weight:600}.info span{font-size:17px;font-weight:600}
+footer{background:#1e1b4b;color:#c7d2fe;padding:28px 0;margin-top:30px;font-size:14px}footer a{color:#fff}
+.empty{text-align:center;color:var(--mut);padding:40px 10px}
+.crumb{color:var(--mut);font-size:14px;margin-bottom:14px}.crumb a{color:var(--p)}
+.load{text-align:center;padding:60px;color:var(--mut)}
+.wafab{position:fixed;right:18px;bottom:18px;width:58px;height:58px;border-radius:50%;background:#22c55e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 6px 18px #22c55e66;z-index:20}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<header><div class="wrap nav"><a class="logo" href="/" data-go="/"><i>📱</i><span id="sname">Mobile Shop</span></a>
+<button class="burger" onclick="document.querySelector('.links').classList.toggle('open')" aria-label="Menu">☰</button>
+<nav class="links"><a href="/" data-go="/">Home</a><a href="/products" data-go="/products">Products</a><a href="/about" data-go="/about">About</a><a href="/contact" data-go="/contact">Contact</a><a class="login" href="/app">Login</a></nav></div></header>
+<main id="page"><div class="load">Loading...</div></main>
+<footer><div class="wrap" id="foot"></div></footer>
+<a class="wafab" id="wafab" style="display:none" target="_blank" rel="noopener" aria-label="WhatsApp">💬</a>
+<script>
+const S={sb:null,shop:null,site:{},items:[],cat:'',q:'',min:'',max:'',sort:''};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs=n=>'Rs '+Math.round(+n||0).toLocaleString('en-PK');
+const slug=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function waLink(t){const n=(S.site.whatsapp||S.site.phone||'').replace(/\D/g,'').replace(/^0/,'92');return n?`https://wa.me/${n}?text=${encodeURIComponent(t||'')}`:''}
+function meta(title,desc){document.title=title;let m=document.querySelector('meta[name=description]');m.content=desc;let c=document.querySelector('link[rel=canonical]');if(!c){c=document.createElement('link');c.rel='canonical';document.head.appendChild(c)}c.href=location.origin+location.pathname}
+function ld(obj){let e=$('ld');if(!e){e=document.createElement('script');e.type='application/ld+json';e.id='ld';document.head.appendChild(e)}e.textContent=JSON.stringify(obj)}
+
+async function boot(){
+  try{
+    const cfg=await (await fetch('/config.json',{cache:'no-store'})).json();
+    S.sb=supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{db:{schema:cfg.schema||'mobileshop'},auth:{persistSession:false}});
+    const code=cfg.siteShop;
+    const{data:shop}=await S.sb.from('shop_public').select('*').eq('code',code).maybeSingle();
+    if(!shop){$('page').innerHTML='<div class="load">Shop not found.</div>';return}
+    S.shop=shop;
+    const[{data:sc},{data:items}]=await Promise.all([S.sb.from('site_content').select('content').eq('shop_id',shop.id).eq('page','site').maybeSingle(),S.sb.from('catalog').select('*').eq('shop_id',shop.id)]);
+    S.site=(sc&&sc.content)||{};S.site.phone=S.site.phone||shop.phone||'';S.site.address=S.site.address||shop.address||'';
+    // mobiles: ek model ke kai units ko ek card
+    const g={};(items||[]).forEach(r=>{const k=r.kind+':'+r.name.toLowerCase();const x=g[k]=g[k]||{name:r.name,kind:r.kind,cat:r.category_name||'',desc:r.description||'',images:r.images||[],price:+r.sale_price,stock:0,slug:slug(r.name)};
+      if(r.available){x.stock+=r.kind==='mobile'?1:r.qty;x.price=+r.sale_price}if(!x.images.length&&r.images&&r.images.length)x.images=r.images});
+    S.items=Object.values(g).sort((a,b)=>(b.stock>0)-(a.stock>0)||a.name.localeCompare(b.name));
+  }catch(e){$('page').innerHTML='<div class="load">Could not load. Please check internet and refresh.</div>';return}
+  $('sname').textContent=S.shop.name;
+  const wa=waLink('Assalam o Alaikum, I want to ask about a mobile.');if(wa){$('wafab').href=wa;$('wafab').style.display='flex'}
+  $('foot').innerHTML=`<b style="color:#fff">${esc(S.shop.name)}</b> · ${esc(S.site.address||'')} ${S.site.phone?'· 📞 <a href="tel:'+esc(S.site.phone)+'">'+esc(S.site.phone)+'</a>':''}<br>© ${new Date().getFullYear()} ${esc(S.shop.name)}. Prices and stock update automatically. · <a href="/app">Staff / Owner login</a>`;
+  route();
+}
+function go(p){history.pushState({},'',p);route();scrollTo(0,0);document.querySelector('.links').classList.remove('open')}
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-go]');if(a){e.preventDefault();go(a.getAttribute('data-go'))}});
+addEventListener('popstate',route);
+function route(){const p=location.pathname.replace(/\/+$/,'')||'/';
+  document.querySelectorAll('.links a').forEach(a=>a.classList.toggle('on',a.dataset.go&&(a.dataset.go==='/'?p==='/':p.startsWith(a.dataset.go))));
+  if(p==='/'||p==='/index.html')return home();
+  if(p==='/products'||p==='/products.html')return products();
+  if(p.startsWith('/products/'))return product(decodeURIComponent(p.split('/')[2]||''));
+  if(p==='/about'||p==='/about.html')return about();
+  if(p==='/contact'||p==='/contact.html')return contact();
+  $('page').innerHTML='<section><div class="wrap empty"><h2>Page not found</h2><p><a data-go="/" href="/" style="color:var(--p)">Go to Home</a></p></div></section>';meta('Page not found','')}
+function card(x){return`<a class="card" href="/products/${x.slug}" data-go="/products/${x.slug}"><div class="im">${x.images[0]?`<img src="${esc(x.images[0])}" alt="${esc(x.name)}" loading="lazy">`:(x.kind==='mobile'?'📱':'🎧')}</div><div class="bd">${x.cat?`<span class="cat">${esc(x.cat)}</span>`:''}<span class="nm">${esc(x.name)}</span><span class="price">${rs(x.price)}</span><span class="st ${x.stock>0?'ok':'no'}">${x.stock>0?'✔ In stock':'✖ Out of stock'}</span></div></a>`}
+const FAQ=[['Can I buy a mobile on instalments?','Yes. You pay an advance and the rest in easy monthly instalments. Visit the shop or message us on WhatsApp for a plan.'],
+ ['What do I need for an instalment plan?','Your original CNIC, phone number, address and one guarantor with CNIC.'],
+ ['How can I check my remaining instalments?','Ask the shop for your customer login, or visit the shop with your CNIC.'],
+ ['Are the prices on the website up to date?','Yes. Prices and stock on this website update automatically from our shop system.']];
+function home(){const s=S.site,n=S.shop.name;
+  meta(n+' – Mobiles on Easy Instalments',(s.tagline||'Latest mobiles and accessories on easy monthly instalments')+'. '+(s.address||''));
+  ld({"@context":"https://schema.org","@type":"MobilePhoneStore","name":n,"telephone":s.phone||undefined,"address":s.address||undefined,"url":location.origin,"openingHours":s.hours||undefined});
+  const feat=S.items.filter(x=>x.stock>0).slice(0,8);
+  $('page').innerHTML=`<div class="hero"><div class="wrap"><h1>${esc(n)}</h1><p>${esc(s.tagline||'Latest mobile phones on easy monthly instalments. Genuine phones, fair prices, simple plans.')}</p>
+  <a class="btn" href="/products" data-go="/products">📱 See Mobiles</a> ${waLink()?`<a class="btn wa" target="_blank" rel="noopener" href="${waLink('Assalam o Alaikum, I want a mobile on instalments.')}">💬 WhatsApp</a>`:''} <a class="btn gh" href="/app">🔐 Login</a></div></div>
+  <section><div class="wrap"><div class="feats"><div class="feat"><span>💳</span><b>Easy instalments</b><p>Small advance, then easy monthly payments.</p></div><div class="feat"><span>✅</span><b>Genuine phones</b><p>Every phone with IMEI and proper receipt.</p></div><div class="feat"><span>🧾</span><b>Clear record</b><p>Printed receipt for every payment.</p></div><div class="feat"><span>📲</span><b>Online account</b><p>Check your instalments with your login.</p></div></div></div></section>
+  <section style="padding-top:0"><div class="wrap"><h2>Available now</h2><p class="sub">Live stock from our shop</p>${feat.length?`<div class="grid">${feat.map(card).join('')}</div><p style="text-align:center;margin-top:20px"><a class="btn pr" href="/products" data-go="/products">See all products →</a></p>`:'<div class="empty">Products coming soon. Please contact us.</div>'}</div></section>
+  <section style="padding-top:0"><div class="wrap faq"><h2>Common questions</h2><p class="sub">Quick answers</p>${FAQ.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></section>`;
+  ld({"@context":"https://schema.org","@type":"FAQPage","mainEntity":FAQ.map(([q,a])=>({"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}}))});
+}
+function products(){meta('Products – '+S.shop.name,'All mobiles and accessories with live prices and stock at '+S.shop.name+'.');
+  const cats=[...new Set(S.items.map(x=>x.cat).filter(Boolean))].sort();
+  $('page').innerHTML=`<section><div class="wrap"><h2>Products</h2><p class="sub">${S.items.length} items · prices update automatically</p>
+  <div class="tools"><input type="search" id="q" placeholder="Search mobile or accessory..." value="${esc(S.q)}"><input type="number" id="mn" placeholder="Min price" value="${esc(S.min)}" style="width:120px"><input type="number" id="mx" placeholder="Max price" value="${esc(S.max)}" style="width:120px">
+  <select id="so"><option value="">Sort: In stock first</option><option value="lo" ${S.sort==='lo'?'selected':''}>Price: low to high</option><option value="hi" ${S.sort==='hi'?'selected':''}>Price: high to low</option></select></div>
+  ${cats.length?`<div class="chips"><span class="chip ${!S.cat?'on':''}" data-c="">All</span>${cats.map(c=>`<span class="chip ${S.cat===c?'on':''}" data-c="${esc(c)}">${esc(c)}</span>`).join('')}</div>`:''}
+  <div id="list"></div></div></section>`;
+  const draw=()=>{let L=S.items.filter(x=>(!S.cat||x.cat===S.cat)&&(!S.q||(x.name+' '+x.cat).toLowerCase().includes(S.q.toLowerCase()))&&(!S.min||x.price>=+S.min)&&(!S.max||x.price<=+S.max));
+    if(S.sort==='lo')L.sort((a,b)=>a.price-b.price);if(S.sort==='hi')L.sort((a,b)=>b.price-a.price);
+    $('list').innerHTML=L.length?`<div class="grid">${L.map(card).join('')}</div>`:'<div class="empty">Nothing found</div>'};
+  $('q').oninput=e=>{S.q=e.target.value;draw()};$('mn').oninput=e=>{S.min=e.target.value;draw()};$('mx').oninput=e=>{S.max=e.target.value;draw()};$('so').onchange=e=>{S.sort=e.target.value;draw()};
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{S.cat=c.dataset.c;products()});draw();
+}
+function product(sl){const x=S.items.find(i=>i.slug===sl);
+  if(!x){$('page').innerHTML='<section><div class="wrap empty"><h2>Product not found</h2><p><a href="/products" data-go="/products" style="color:var(--p)">See all products</a></p></div></section>';return}
+  meta(x.name+' – '+rs(x.price)+' – '+S.shop.name,(x.desc||x.name)+'. Price '+rs(x.price)+'. '+(x.stock>0?'In stock':'Out of stock')+' at '+S.shop.name+'. Available on easy instalments.');
+  ld({"@context":"https://schema.org","@type":"Product","name":x.name,"image":x.images,"description":x.desc||x.name,"category":x.cat||undefined,"offers":{"@type":"Offer","priceCurrency":"PKR","price":x.price,"availability":x.stock>0?"https://schema.org/InStock":"https://schema.org/OutOfStock"}});
+  const wa=waLink(`Assalam o Alaikum, I want to buy: ${x.name} (${rs(x.price)}). Is it available on instalments?`);
+  $('page').innerHTML=`<section><div class="wrap"><div class="crumb"><a href="/" data-go="/">Home</a> › <a href="/products" data-go="/products">Products</a> › ${esc(x.name)}</div>
+  <div class="detail"><div class="gal"><div class="main" id="gm">${x.images[0]?`<img src="${esc(x.images[0])}" alt="${esc(x.name)}">`:(x.kind==='mobile'?'📱':'🎧')}</div>${x.images.length>1?`<div class="thumbs">${x.images.map((u,i)=>`<img src="${esc(u)}" class="${i?'':'on'}" onclick="document.querySelectorAll('.thumbs img').forEach(t=>t.classList.remove('on'));this.classList.add('on');$('gm').innerHTML='<img src=&quot;'+this.src+'&quot;>'">`).join('')}</div>`:''}</div>
+  <div>${x.cat?`<span class="cat" style="color:var(--p);font-weight:600">${esc(x.cat)}</span>`:''}<h1 style="margin:4px 0 8px;font-size:28px">${esc(x.name)}</h1><div class="price" style="font-size:30px">${rs(x.price)}</div>
+  <p class="st ${x.stock>0?'ok':'no'}" style="font-size:15px">${x.stock>0?'✔ In stock'+(x.kind==='mobile'?'':' ('+x.stock+')'):'✖ Out of stock'}</p>
+  ${x.desc?`<p style="white-space:pre-line;color:#334155">${esc(x.desc)}</p>`:''}
+  <div class="box" style="background:#eef2ff;box-shadow:none;padding:14px 16px;margin:14px 0"><b>💳 Available on easy instalments</b><br><span style="color:#475569">Small advance + monthly instalments. Ask us for a plan.</span></div>
+  ${wa?`<a class="btn wa" target="_blank" rel="noopener" href="${wa}">💬 Ask on WhatsApp</a> `:''}${S.site.phone?`<a class="btn pr" href="tel:${esc(S.site.phone)}">📞 Call</a>`:''}</div></div></div></section>`;
+}
+function about(){const s=S.site,n=S.shop.name;meta('About – '+n,(s.about||('About '+n)).slice(0,155));
+  $('page').innerHTML=`<section><div class="wrap"><h2>About ${esc(n)}</h2><p class="sub">${esc(s.tagline||'Mobiles on easy instalments')}</p><div class="box"><p style="white-space:pre-line;margin:0;font-size:16.5px">${esc(s.about||n+' sells new mobile phones and accessories for cash and on easy monthly instalments. Every sale comes with a proper receipt and a clear payment record.')}</p></div></div></section>`}
+function contact(){const s=S.site,n=S.shop.name;meta('Contact – '+n,'Contact '+n+': '+(s.phone||'')+' '+(s.address||''));
+  const wa=waLink('Assalam o Alaikum');
+  $('page').innerHTML=`<section><div class="wrap"><h2>Contact us</h2><p class="sub">We are happy to help</p><div class="info">
+  ${s.phone?`<div><b>📞 Phone</b><span><a href="tel:${esc(s.phone)}">${esc(s.phone)}</a></span></div>`:''}${wa?`<div><b>💬 WhatsApp</b><span><a target="_blank" rel="noopener" href="${wa}">${esc(s.whatsapp||s.phone)}</a></span></div>`:''}
+  ${s.address?`<div><b>📍 Address</b><span>${esc(s.address)}</span>${s.map?`<br><a target="_blank" rel="noopener" href="${esc(s.map)}" style="color:var(--p)">Open in Google Maps ›</a>`:''}</div>`:''}${s.hours?`<div><b>🕒 Timing</b><span>${esc(s.hours)}</span></div>`:''}
+  </div>${!s.phone&&!s.address?'<div class="empty">Contact details coming soon.</div>':''}</div></section>`}
+boot();
+</script>
+</body>
+</html>
