@@ -190,7 +190,7 @@ async function boot(){
    S.site=(sc&&sc.content)||{};S.site.phone=S.site.phone||shop.phone||'';S.site.address=S.site.address||shop.address||'';if(+S.site.pct>0)S.pct=+S.site.pct;
    const g={};(items||[]).forEach(r=>{const k=r.kind+':'+r.name.toLowerCase();const x=g[k]=g[k]||{name:r.name,kind:r.kind,cat:r.category_name||'',desc:r.description||'',images:r.images||[],price:+r.sale_price,stock:0,slug:slug(r.name)};
     if(r.available){x.stock+=r.kind==='mobile'?1:r.qty;x.price=+r.sale_price}if(!x.images.length&&r.images&&r.images.length)x.images=r.images});
-   S.items=Object.values(g).sort((a,b)=>(b.stock>0)-(a.stock>0)||a.name.localeCompare(b.name));
+   S.items=Object.values(g).filter(x=>x.kind==='mobile').sort((a,b)=>(b.stock>0)-(a.stock>0)||a.name.localeCompare(b.name));
   }
  }catch(e){}
  const n=NAME();$('bname').textContent=n;$('fname').textContent=n;
@@ -254,10 +254,10 @@ function home(){const s=S.site,n=NAME();
  <section class="sec" id="faq" style="padding-top:0"><div class="wrap faq"><div><h2>Questions people ask</h2><p style="color:var(--mut)">Still not sure? Message us on WhatsApp.</p></div><div>${FAQ.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></div></section>`;
  calcWire();
 }
-function products(){const n=NAME();meta('Phones and accessories – '+n,'All mobile phones and accessories at '+n+' with live prices, stock and monthly instalment.');
+function products(){const n=NAME();meta('Mobile phones – '+n,'All mobile phones at '+n+' with live prices, stock and monthly instalment.');
  const cats=[...new Set(S.items.map(x=>x.cat).filter(Boolean))].sort();
  $('page').innerHTML=`<div class="brands"><div class="wrap"><a href="#" class="${!S.cat?'on':''}" data-c="">All</a>${cats.map(c=>`<a href="#" class="${S.cat===c?'on':''}" data-c="${esc(c)}">${esc(c)}</a>`).join('')}</div></div>
- <section class="sec" style="padding-top:44px"><div class="wrap"><div class="head"><div><h2>${S.cat?esc(S.cat):'All phones and accessories'}</h2><p>${S.items.length} items. Prices and stock update live.</p></div></div>
+ <section class="sec" style="padding-top:44px"><div class="wrap"><div class="head"><div><h2>${S.cat?esc(S.cat):'All phones'}</h2><p>${S.items.length} items. Prices and stock update live.</p></div></div>
  <div class="tools"><input type="search" id="q" placeholder="Search by name, e.g. Spark 20" value="${esc(S.q)}" aria-label="Search"><input type="number" id="mn" placeholder="Min price" value="${esc(S.min)}" aria-label="Minimum price"><input type="number" id="mx" placeholder="Max price" value="${esc(S.max)}" aria-label="Maximum price">
  <select id="so" aria-label="Sort"><option value="">In stock first</option><option value="lo" ${S.sort==='lo'?'selected':''}>Price: low to high</option><option value="hi" ${S.sort==='hi'?'selected':''}>Price: high to low</option></select></div><div id="list"></div></div></section>`;
  const draw=()=>{let L=S.items.filter(x=>(!S.cat||x.cat===S.cat)&&(!S.q||(x.name+' '+x.cat).toLowerCase().includes(S.q.toLowerCase()))&&(!S.min||x.price>=+S.min)&&(!S.max||x.price<=+S.max));
@@ -283,7 +283,7 @@ function product(sl){const x=S.items.find(i=>i.slug===sl),n=NAME();
  document.querySelectorAll('.thumbs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.thumbs button').forEach(t=>t.classList.toggle('on',t===b));$('gm').innerHTML=`<img src="${b.dataset.u}" alt="${esc(x.name)}">`});
 }
 function about(){const s=S.site,n=NAME();meta('About '+n,(s.about||n+' sells mobile phones on easy monthly instalments.').slice(0,155));
- $('page').innerHTML=`<section class="sec"><div class="wrap plain"><h1>About ${esc(n)}</h1><p class="txt">${esc(s.about||n+' sells new mobile phones and accessories for cash and on easy monthly instalments.\n\nEvery plan is written on a clear agreement, and every payment gets a printed receipt. Customers can also check their account online with their own login.')}</p>
+ $('page').innerHTML=`<section class="sec"><div class="wrap plain"><h1>About ${esc(n)}</h1><p class="txt">${esc(s.about||n+' sells new mobile phones for cash and on easy monthly instalments.\n\nEvery plan is written on a clear agreement, and every payment gets a printed receipt. Customers can also check their account online with their own login.')}</p>
  <div class="btns" style="margin-top:26px"><a class="b dark" href="/products" data-go="/products">See phones in stock</a></div></div></section>`}
 function contact(){const s=S.site,n=NAME();meta('Contact '+n,'Contact '+n+'. '+(s.phone?'Phone '+s.phone+'. ':'')+(s.address||''));const wa=waLink('Assalam o Alaikum');
  $('page').innerHTML=`<section class="sec"><div class="wrap plain"><h1>Contact us</h1><p class="txt">Visit the shop, call, or send a WhatsApp message. We reply during shop hours.</p>

@@ -241,7 +241,7 @@ function homeData(){const t=today();const active=db.plans.filter(p=>remaining(p)
  return{t,late:active.filter(p=>status(p).c==='late').sort((a,b)=>status(b).days-status(a).days),due:active.filter(p=>status(p).c==='due'),
   pays:db.plans.flatMap(p=>p.payments.filter(x=>x.date===t).map(x=>({p,x}))),sales:db.sales.filter(s=>s.date===t),
   week:active.filter(p=>{const st=status(p);if(st.c)return false;const nx=nextDue(p);const w=pd(t);w.setDate(w.getDate()+7);return nx&&nx.due>t&&nx.due<=ymd(w)}).sort((a,b)=>nextDue(a).due.localeCompare(nextDue(b).due)),
-  low:db.accessories.filter(a=>a.qty<=3).sort((a,b)=>a.qty-b.qty),
+  low:(HIDE_ACC?[]:db.accessories).filter(a=>a.qty<=3).sort((a,b)=>a.qty-b.qty),
   monthPays:db.plans.flatMap(p=>p.payments.filter(x=>x.date.startsWith(t.slice(0,7))).map(x=>({p,x}))).sort((a,b)=>b.x.date.localeCompare(a.x.date)),
   get monthColl(){return this.monthPays.reduce((a,o)=>a+o.x.amount+(o.x.fine||0),0)},
   out:active.reduce((a,p)=>a+remaining(p),0),active}}
@@ -296,7 +296,7 @@ views.sale=()=>{
    ${pickerHtml('cs','Jaise: charger, cover, Spark 20 ...',`<button class="btn sec" onclick="scan(v=>{const m=db.mobiles.find(x=>x.status==='stock'&&x.imei===v.replace(/\\D/g,''));if(m)saleAdd({m});else alert('Ye IMEI stock mein nahi mila: '+v)})">📷</button>`)}
    <div id="cartbox"></div></div>
    <div class="card"><h2>Aaj ki sales</h2>${db.sales.filter(s=>s.date===today()).reverse().map(s=>`<div class="item"><div>${s.items.map(i=>esc(i.name)).join(', ')}<br><span class="muted">${esc(s.by)}</span></div><div><b>${rs(s.total)}</b> <button class="btn sec sm" onclick="saleReceipt('${s.id}')">Receipt</button></div></div>`).join('')||'<p class="muted">Koi nahi</p>'}</div>`;
-  PK.cs={source:q=>!q?[]:[...db.accessories.filter(a=>a.qty>0&&a.name.toLowerCase().includes(q)).map(a=>({label:a.name,sub:'Stock: '+a.qty+' · '+rs(a.price),a})),...mobSource(q)],
+  PK.cs={source:q=>!q?[]:[...(HIDE_ACC?[]:db.accessories).filter(a=>a.qty>0&&a.name.toLowerCase().includes(q)).map(a=>({label:a.name,sub:'Stock: '+a.qty+' · '+rs(a.price),a})),...mobSource(q)],
    onPick:saleAdd,onNew:t=>{cart.push({name:t,qty:1,price:0,cost:0,manual:true});$('cs_s').value='';$('cs_l').innerHTML='';renderCart(true)}};
   renderCart();
 };
@@ -1104,7 +1104,7 @@ function QA(){const o=isOwner();return[
  {i:'💰',t:'Receive Instalment',d:'Customer pays monthly instalment',c:'#059669',go:"sheetGo('wasooli')"},
  {i:'📱',t:'New Instalment Sale',d:'Give a mobile on instalments',c:'#4f46e5',go:"sheetGo('qist')"},
  {i:'🛒',t:'Cash Sale',d:'Sell for cash and print bill',c:'#ea580c',go:"sheetGo('sale')"},
- {i:'📦',t:'Add Stock',d:'Add mobiles or accessories',c:'#0891b2',go:"sheetGo('stock')"},
+ {i:'📦',t:'Add Stock',d:'Add mobiles to stock',c:'#0891b2',go:"sheetGo('stock')"},
  {i:'👤',t:'New Customer',d:'Save a customer for later',c:'#db2777',go:"newCustomer()"},
  ...(o&&cloudOn()?[{i:'🤝',t:'Investor Entry',d:'Investment or profit entry',c:'#7c3aed',go:"sheetGo('investors')"}]:[])]}
 function plusMenu(){$('sheet').innerHTML=`<h2>What do you want to do?</h2><div class="acts">${QA().map(a=>`<button class="act" onclick="${a.go}"><span style="background:${a.c}">${a.i}</span><div><b>${a.t}</b><small>${a.d}</small></div><i>›</i></button>`).join('')}</div>
@@ -1232,6 +1232,13 @@ const _settings2=views.settings;views.settings=()=>{_settings2();if(!cloudOn()||
 async function webSiteSave(){const t={pct:db.settings.defaultPercent,tagline:val('ws_tag'),about:$('ws_about').value.trim(),phone:val('ws_ph'),whatsapp:val('ws_wa'),address:val('ws_ad'),hours:val('ws_hr'),map:val('ws_map')};
  db.settings.site=t;save();if(!navigator.onLine)return alert('No internet. Saved on phone, will not show on website until online.');
  const{error}=await CL.sb.from('site_content').upsert({shop_id:shopId(),page:'site',content:t,updated_at:new Date().toISOString()},{onConflict:'shop_id,page'});if(error)return alert(error.message);await cloudSaveShop();toast('Website updated')}
+
+
+// ---------- Accessories chhupao (client ki farmaish, 3 Dec) ----------
+var HIDE_ACC=true;
+const _stock4=views.stock;views.stock=()=>{if(HIDE_ACC)stockTab='mob';_stock4();if(!HIDE_ACC)return;
+ const r=[...document.querySelectorAll('#main .row')].find(x=>/Accessories/.test(x.textContent)&&x.querySelector('button'));if(r)r.remove();
+ [...document.querySelectorAll('#main h3')].forEach(h=>{if(/Accessories/.test(h.textContent)){let n=h.nextSibling;while(n){const nx=n.nextSibling;n.remove();n=nx}h.remove()}})};
 
 window.CL=CL;window.__clBoot=true;render();
 cloudInit().catch(e=>console.error(e)).finally(()=>{window.__clBoot=false;window.__clReady=true;if(CL.member&&(db||CL.member.role==='investor'||CL.member.role==='admin'))role=CL.member.role;render()});
