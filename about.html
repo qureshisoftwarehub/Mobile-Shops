@@ -32,6 +32,7 @@ h1,h2,h3{font-family:"Bricolage Grotesque",Figtree,sans-serif;letter-spacing:-.0
 .menu a.cta:hover{background:#f1bb44}
 .burger{display:none;background:#ffffff14;border:0;color:#fff;border-radius:12px;width:46px;height:46px;font-size:22px}
 @media(max-width:820px){.burger{display:block}.menu{display:none;position:absolute;top:72px;left:0;right:0;background:var(--ink);flex-direction:column;align-items:stretch;padding:10px 22px 20px;gap:2px}.menu.open{display:flex}.menu a{padding:13px 14px;border-radius:12px}.menu a.cta{margin:8px 0 0;text-align:center}}
+.banner{display:block;background:var(--ink)}.banner img{display:block;width:100%;max-width:1536px;height:auto;margin:0 auto}
 /* hero */
 .hero{background:var(--ink);color:#fff;padding:56px 0 0;overflow:hidden;position:relative}
 .hero:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 38px,#ffffff06 38px 39px);pointer-events:none}
@@ -239,7 +240,7 @@ function home(){const s=S.site,n=NAME();
  const inStock=S.items.filter(x=>x.stock>0),phones=inStock.filter(x=>x.kind==='mobile').length;
  const cats=[...new Set(S.items.map(x=>x.cat).filter(Boolean))];
  const wa=waLink('Assalam o Alaikum, I want a mobile on instalments.');
- $('page').innerHTML=`<section class="hero"><div class="wrap"><div class="reveal"><h1>Take your new phone home today. Pay <span class="amt" id="hamt">Rs 0 a month</span></h1>
+ $('page').innerHTML=`<a class="banner" href="/products" data-go="/products" aria-label="See phones in stock"><img src="/banner.jpg" alt="Mobile Shop: Your dream phone, made affordable. Buy, sell, easy installments." width="1536" height="1024" fetchpriority="high"></a><section class="hero"><div class="wrap"><div class="reveal"><h1>Take your new phone home today. Pay <span class="amt" id="hamt">Rs 0 a month</span></h1>
  <p class="lead">${esc(s.tagline||'Genuine mobile phones with a small advance and equal monthly instalments. Clear agreement, printed receipt for every payment.')}</p>
  <div class="btns"><a class="b gold" href="/products" data-go="/products">See phones in stock</a>${wa?`<a class="b wa" target="_blank" rel="noopener" href="${wa}">Ask on WhatsApp</a>`:''}<a class="b line" href="/app">Check my instalments</a></div>
  <div class="facts"><div><b>${phones||'New'}</b>${phones?'phones in stock now':'stock arriving'}</div><div><b>3 to 12</b>months to pay</div></div></div>
