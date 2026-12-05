@@ -171,6 +171,10 @@ footer .base{border-top:1px solid #ffffff1f;margin-top:40px;padding-top:20px;fon
 .step .n{background:linear-gradient(135deg,#1e5bff,#071a4a);color:#fff;box-shadow:0 0 18px #1e5bff55}
 .brands a:hover,.brands a.on{box-shadow:0 0 16px #1e5bff55}
 footer{background:linear-gradient(180deg,#071a4a,#040e30)}
+.menu a.cta{background:linear-gradient(135deg,#3b7bff,#1e5bff 55%,#0d3fd1);color:#fff;box-shadow:0 0 0 1px #7ea2ff inset,0 6px 22px #1e5bff66}
+.menu a.cta:hover{box-shadow:0 0 0 1px #9db8ff inset,0 10px 30px #1e5bff99}
+.endcta .btns{justify-content:center}
+@media(max-width:600px){.endcta .btns{flex-direction:column}.endcta .b{justify-content:center}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
@@ -260,7 +264,6 @@ function home(){const s=S.site,n=NAME();
  const wa=waLink('Assalam o Alaikum, I want a mobile on instalments.');
  $('page').innerHTML=`<a class="banner" href="/products" data-go="/products" aria-label="See phones in stock"><img src="/banner.jpg" alt="Mobile Shop: Your dream phone, made affordable. Buy, sell, easy installments." width="1536" height="1024" fetchpriority="high"></a><section class="hero"><div class="wrap"><div class="reveal"><h1>Take your new phone home today. Pay <span class="amt" id="hamt">Rs 0 a month</span></h1>
  <p class="lead">${esc(s.tagline||'Genuine mobile phones with a small advance and equal monthly instalments. Clear agreement, printed receipt for every payment.')}</p>
- <div class="btns"><a class="b gold" href="/products" data-go="/products">See phones in stock</a>${wa?`<a class="b wa" target="_blank" rel="noopener" href="${wa}">Ask on WhatsApp</a>`:''}<a class="b line" href="/app">Check my instalments</a></div>
  <div class="facts"><div><b>${phones||'New'}</b>${phones?'phones in stock now':'stock arriving'}</div><div><b>3 to 12</b>months to pay</div></div></div>
  ${calcHTML()}</div></section>
  ${cats.length?`<div class="brands"><div class="wrap">${cats.map(c=>`<a href="/products" data-go="/products" onclick="S.cat='${esc(c).replace(/'/g,"\\'")}'">${esc(c)}</a>`).join('')}</div></div>`:''}
@@ -270,7 +273,8 @@ function home(){const s=S.site,n=NAME();
  <div class="steps"><div class="step"><div class="n">1</div><h3>Choose your phone</h3><p>Pick a phone here or at the shop and decide your advance and months.</p></div><div class="step"><div class="n">2</div><h3>Bring your CNIC</h3><p>Bring your original CNIC and one guarantor. We write a clear agreement.</p></div><div class="step"><div class="n">3</div><h3>Take it home</h3><p>Pay the advance and take the phone. Pay monthly and get a receipt each time.</p></div></div></div></section>
  <section class="sec" style="padding-top:0"><div class="wrap"><div class="band"><div><h2>Your instalments, always clear</h2><p>Every customer can get a login to see what they bought, what they paid and what is left.</p><div class="btns" style="margin-top:22px"><a class="b gold" href="/app">Customer login</a></div></div>
  <ul><li><b>Printed receipt</b>For every instalment you pay</li><li><b>Reminder before due date</b>On WhatsApp, so you never miss one</li><li><b>Fair, written plan</b>The total and monthly amount are fixed on day one</li></ul></div></div></section>
- <section class="sec" id="faq" style="padding-top:0"><div class="wrap faq"><div><h2>Questions people ask</h2><p style="color:var(--mut)">Still not sure? Message us on WhatsApp.</p></div><div>${FAQ.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></div></section>`;
+ <section class="sec" id="faq" style="padding-top:0"><div class="wrap faq"><div><h2>Questions people ask</h2><p style="color:var(--mut)">Still not sure? Message us on WhatsApp.</p></div><div>${FAQ.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></div></section>
+ <section class="sec endcta" style="padding-top:0"><div class="wrap"><div class="btns"><a class="b gold" href="/products" data-go="/products">See phones in stock</a>${wa?`<a class="b wa" target="_blank" rel="noopener" href="${wa}">Ask on WhatsApp</a>`:''}<a class="b dark" href="/app">Check my instalments</a></div></div></section>`;
  calcWire();
 }
 function products(){const n=NAME();meta('Mobile phones – '+n,'All mobile phones at '+n+' with live prices, stock and monthly instalment.');
