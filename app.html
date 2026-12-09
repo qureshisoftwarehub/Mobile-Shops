@@ -1405,6 +1405,20 @@ const _cloudLoginV3=cloudLogin;cloudLogin=async function(){
   await _cloudLoginV3();
 };
 
+// ---------- Staff v2 (9 Dec): malik khud staff banaye, Super Admin ki had tak (umar = 2) ----------
+cloudStaffView=async function(){
+ $('main').innerHTML=`<div class="card"><h2>🧑‍💼 Staff</h2><div id="sf_lim"><p class="muted">⏳</p></div></div><div class="card"><h2>Staff list</h2><div id="sf_list"><p class="muted">⏳</p></div></div>`;
+ if(!navigator.onLine){$('sf_lim').innerHTML='<p class="muted">No internet. Staff needs internet.</p>';$('sf_list').innerHTML='';return}
+ const[l,m]=await Promise.all([CL.sb.rpc('my_limits',{p_shop:shopId()}),CL.sb.from('members').select('id,name,login,phone,role,active').eq('shop_id',shopId()).in('role',['staff','owner']).order('created_at')]);
+ const L=l.data||{staff_max:0,staff_used:0};const left=Math.max(0,(+L.staff_max||0)-(+L.staff_used||0));
+ $('sf_lim').innerHTML=`<p>Staff accounts: <b>${+L.staff_used||0} of ${+L.staff_max||0}</b> used</p>`+(left>0?`<h3>➕ Add new staff</h3><label>Name</label><input id="sf_n" placeholder="e.g. Ahmed"><div class="row"><div><label>Login name (small English letters)</label><input id="sf_l" autocapitalize="none" placeholder="e.g. ahmed"></div><div><label>Password (min 6)</label><input id="sf_pw"></div></div><label>Phone</label><input id="sf_p" inputmode="tel"><button class="btn" id="sf_btn" onclick="cloudAddStaff()">Add staff</button><p class="muted">Staff logs in with his login name and password. Staff cannot see profit, buying price, reports or settings.</p>`:`<p class="muted">Your staff limit is full. To add more staff, please contact <b>Qureshi Software Hub</b>.</p>`);
+ if(m.error){$('sf_list').innerHTML='<p class="muted">'+esc(m.error.message)+'</p>';return}
+ $('sf_list').innerHTML=(m.data||[]).map(x=>`<div class="item"><div><b>${esc(x.name)}</b> <span class="muted">${x.role==='owner'?'👑 Owner':'Staff'}</span> <span class="pill ${x.active?'p-ok':'p-late'}">${x.active?'Active':'Disabled'}</span><br><span class="muted">Login: ${esc(x.login||'')}${x.phone?' · '+esc(x.phone):''}</span></div>${x.role==='staff'?`<div style="white-space:nowrap"><button class="btn sec sm" onclick="cloudStaffPw('${x.id}')">Password</button> <button class="btn ${x.active?'red':''} sm" onclick="cloudStaffToggle('${x.id}',${!x.active})">${x.active?'Disable':'Enable'}</button></div>`:''}</div>`).join('')||'<p class="muted">No staff yet</p>'};
+cloudAddStaff=async function(){const n=val('sf_n'),l=val('sf_l').toLowerCase(),pw=val('sf_pw');if(!n||!l||!pw)return alert('Name, login name and password are required');if(!/^[a-z0-9_]{3,30}$/.test(l))return alert('Login name: only small letters a-z, 0-9 (3 to 30)');if(pw.length<6)return alert('Password must be at least 6');
+ const b=$('sf_btn');if(b)b.disabled=true;try{await usersFn({action:'create_member',role:'staff',name:n,login:l,password:pw,phone:val('sf_p')});alert('Staff created.\nLogin name: '+l+'\nPassword: '+pw);cloudStaffView()}catch(e){if(b)b.disabled=false;alert(e.message)}};
+cloudStaffToggle=async function(id,on){if(!on&&!confirm('Disable this staff login? Old records stay safe.'))return;try{await usersFn({action:'set_active',member_id:id,active:on});cloudStaffView()}catch(e){alert(e.message)}};
+cloudStaffPw=async function(id){const pw=prompt('New password (min 6)');if(!pw)return;if(pw.length<6)return alert('At least 6');try{await usersFn({action:'set_password',member_id:id,password:pw});alert('Password changed. New password: '+pw)}catch(e){alert(e.message)}};
+
 window.CL=CL;window.__clBoot=true;render();
 cloudInit().catch(e=>console.error(e)).finally(()=>{window.__clBoot=false;window.__clReady=true;if(CL.member&&(db||CL.member.role==='investor'||CL.member.role==='admin'))role=CL.member.role;render()});
 </script>
