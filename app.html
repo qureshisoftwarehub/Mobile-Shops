@@ -1419,6 +1419,47 @@ cloudAddStaff=async function(){const n=val('sf_n'),l=val('sf_l').toLowerCase(),p
 cloudStaffToggle=async function(id,on){if(!on&&!confirm('Disable this staff login? Old records stay safe.'))return;try{await usersFn({action:'set_active',member_id:id,active:on});cloudStaffView()}catch(e){alert(e.message)}};
 cloudStaffPw=async function(id){const pw=prompt('New password (min 6)');if(!pw)return;if(pw.length<6)return alert('At least 6');try{await usersFn({action:'set_password',member_id:id,password:pw});alert('Password changed. New password: '+pw)}catch(e){alert(e.message)}};
 
+// =====================================================================
+// ---------- Investors v2 (9 Dec): Super Admin mein har dukaan 6 investor khane + malik khud investor (had tak, my_limits) ----------
+// =====================================================================
+const INV_SLOTS=6;
+function saInvSection(s){const L=s.investors||[];const n=Math.max(INV_SLOTS,L.length);let h=`<h3>🤝 Investors (${L.length} of ${n})</h3>`;
+ h+=L.map((x,i)=>`<div class="item"><div><b>${i+1}. ${esc(x.name)}</b>${x.phone?' <span class="muted">· '+esc(x.phone)+'</span>':''}<br><span class="muted">Investment: <b>${rs(x.capital)}</b> · Profit ${x.profit_type==='percent'?(+x.profit_value)+'%':rs(x.profit_value)}/month · To pay: ${rs(x.profit_remaining)}</span><br>
+  ${x.member_id?`<span class="muted">Login: <b>${esc(x.login||'')}</b> ${x.login_active?'<span class="pill p-ok">Active</span>':'<span class="pill p-late">Disabled</span>'}</span>`:'<span class="pill p-none">No login yet</span>'}</div>
+  <div style="white-space:nowrap;text-align:right">${x.member_id?`<button class="btn sec sm" onclick="saPw('${x.member_id}')">Password</button> <button class="btn ${x.login_active?'red':''} sm" onclick="saMember('${x.member_id}',${!x.login_active})">${x.login_active?'Disable':'Enable'}</button>`:`<button class="btn sm" onclick="saInvLoginForm('${x.id}')">Create login</button> <button class="btn red sm" onclick="saInvDel('${x.id}')">x</button>`}</div></div>
+  <div id="sil_${x.id}"></div>`).join('');
+ for(let i=L.length;i<n;i++){const k=s.id+'_'+i;h+=`<details style="margin-top:6px"><summary class="btn sec sm">➕ Investor ${i+1} — empty</summary><div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin-top:6px">
+  <div class="row"><div><label>Name *</label><input id="si_n_${k}"></div><div><label>Phone</label><input id="si_p_${k}" inputmode="tel"></div></div>
+  <div class="row"><div><label>CNIC</label><input id="si_c_${k}" inputmode="numeric"></div><div><label>First investment (Rs)</label><input id="si_a_${k}" type="number" placeholder="e.g. 500000"></div></div>
+  <div class="row"><div><label>Profit type</label><select id="si_t_${k}"><option value="percent">Percent (%) per month</option><option value="fixed">Fixed Rs per month</option></select></div><div><label>Profit value (% or Rs)</label><input id="si_v_${k}" type="number" placeholder="e.g. 5"></div></div>
+  <div class="row"><div><label>Login name</label><input id="si_l_${k}" autocapitalize="none" placeholder="e.g. ali"></div><div><label>Password (min 6)</label><input id="si_w_${k}"></div></div>
+  <p class="muted" style="margin:6px 0">Login is optional; you can create it later. Login name must not be used by anyone else.</p>
+  <button class="btn" onclick="saInvAdd('${s.id}','${k}')">Save investor</button></div></details>`}
+ return h}
+function saInvLoginForm(id){const b=$('sil_'+id);if(!b)return;b.innerHTML=`<div class="row"><div><label>Login name</label><input id="sil_l_${id}" autocapitalize="none"></div><div><label>Password (min 6)</label><input id="sil_p_${id}"></div></div><button class="btn sm" onclick="saInvLogin('${id}')">Create login</button>`}
+async function saInvMakeLogin(shop,inv,name,phone,l,p){await saFn({action:'admin_create_member',shop_id:shop,role:'investor',investor_id:inv,name,phone:phone||null,login:l,password:p})}
+function saInvShopOf(id){return((window._saShops||[]).find(s=>(s.investors||[]).some(x=>x.id===id)))}
+async function saInvLogin(id){const s=saInvShopOf(id);const x=s&&(s.investors||[]).find(y=>y.id===id);if(!x)return;const l=val('sil_l_'+id).toLowerCase(),p=val('sil_p_'+id);
+ if(!/^[a-z0-9_]{3,30}$/.test(l))return alert('Login name: only a-z, 0-9 (3 to 30)');if(p.length<6)return alert('Password must be at least 6');
+ try{await saInvMakeLogin(s.id,id,x.name,x.phone,l,p);alert('Login created.\nLogin name: '+l+'\nPassword: '+p);renderSuperAdmin()}catch(e){alert(e.message)}}
+async function saInvAdd(shop,k){const n=val('si_n_'+k),l=val('si_l_'+k).toLowerCase(),p=val('si_w_'+k);if(!n)return alert('Enter investor name');
+ if(l||p){if(!/^[a-z0-9_]{3,30}$/.test(l))return alert('Login name: only a-z, 0-9 (3 to 30)');if(p.length<6)return alert('Password must be at least 6')}
+ const{data:id,error}=await CL.sb.rpc('admin_create_investor',{p_shop:shop,p_name:n,p_phone:val('si_p_'+k),p_cnic:val('si_c_'+k),p_type:val('si_t_'+k),p_value:num('si_v_'+k),p_amount:num('si_a_'+k)});
+ if(error)return alert(error.message);
+ if(l){try{await saInvMakeLogin(shop,id,n,val('si_p_'+k),l,p);alert('Investor saved with login.\nLogin name: '+l+'\nPassword: '+p)}catch(e){alert('Investor saved, but login not created: '+e.message+'\nUse "Create login" to try again.')}}else toast('Investor saved');
+ renderSuperAdmin()}
+async function saInvDel(id){if(!confirm('Remove this investor? (Only possible if no login and no entries)'))return;const{error}=await CL.sb.rpc('admin_delete_investor',{p_inv:id});if(error)return alert(error.message);renderSuperAdmin()}
+const _renderSAInv=renderSuperAdmin;renderSuperAdmin=async function(){await _renderSAInv();if(!CL.sb||!$('main'))return;
+ const{data}=await CL.sb.rpc('admin_overview');if(!data)return;window._saShops=data;
+ const cards=[...document.querySelectorAll('#main .card')].filter(c=>{const h=c.querySelector('h2');return h&&/^🏪/.test(h.textContent.trim())});
+ cards.forEach((c,i)=>{const s=data[i];if(!s)return;const f=[...c.querySelectorAll('h3')].find(h=>/Features/.test(h.textContent));const w=document.createElement('div');w.innerHTML=saInvSection(s);if(f)c.insertBefore(w,f);else c.appendChild(w)})};
+
+// Malik: khud investor banaye, had tak (umar = 6). Had poori ho to form band
+const _invView2=views.investors;views.investors=async()=>{await _invView2();const m=$('main');if(!m||!CL.sb)return;const first=m.querySelector('.card');if(!first||!/Add New Investor/.test(first.textContent))return;
+ const{data:l}=await CL.sb.rpc('my_limits',{p_shop:shopId()});if(!l||!$('main').contains(first))return;const mx=+l.investor_max||0,used=+l.investor_used||0;
+ if(used>=mx){first.innerHTML=`<h2>🤝 Investors</h2><p><b>${used} of ${mx}</b> investors used.</p><p class="muted">To add more investors, please contact <b>Qureshi Software Hub</b>.</p>`}
+ else{const h=first.querySelector('h2');if(h)h.insertAdjacentHTML('afterend',`<p class="muted"><b>${used} of ${mx}</b> investors used. After adding, open the investor to create his login.</p>`)}};
+
 window.CL=CL;window.__clBoot=true;render();
 cloudInit().catch(e=>console.error(e)).finally(()=>{window.__clBoot=false;window.__clReady=true;if(CL.member&&(db||CL.member.role==='investor'||CL.member.role==='admin'))role=CL.member.role;render()});
 </script>
