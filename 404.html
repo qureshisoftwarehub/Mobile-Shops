@@ -209,7 +209,7 @@ async function boot(){
    S.site=(sc&&sc.content)||{};S.site.phone=S.site.phone||shop.phone||'';S.site.address=S.site.address||shop.address||'';if(+S.site.pct>0)S.pct=+S.site.pct;
    const g={};(items||[]).forEach(r=>{const k=r.kind+':'+r.name.toLowerCase();const x=g[k]=g[k]||{name:r.name,kind:r.kind,cat:r.category_name||'',desc:r.description||'',images:r.images||[],price:+r.sale_price,stock:0,slug:slug(r.name)};
     if(r.available){x.stock+=r.kind==='mobile'?1:r.qty;x.price=+r.sale_price}if(!x.images.length&&r.images&&r.images.length)x.images=r.images});
-   S.items=Object.values(g).filter(x=>x.kind==='mobile').sort((a,b)=>(b.stock>0)-(a.stock>0)||a.name.localeCompare(b.name));
+   S.items=Object.values(g).filter(x=>x.kind==='mobile'||(S.shop&&S.shop.accessories)).sort((a,b)=>(b.stock>0)-(a.stock>0)||a.name.localeCompare(b.name));
   }
  }catch(e){}
  const n=NAME();$('bname').textContent=n;$('fname').textContent=n;

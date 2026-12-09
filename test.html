@@ -1240,6 +1240,129 @@ const _stock4=views.stock;views.stock=()=>{if(HIDE_ACC)stockTab='mob';_stock4();
  const r=[...document.querySelectorAll('#main .row')].find(x=>/Accessories/.test(x.textContent)&&x.querySelector('button'));if(r)r.remove();
  [...document.querySelectorAll('#main h3')].forEach(h=>{if(/Accessories/.test(h.textContent)){let n=h.nextSibling;while(n){const nx=n.nextSibling;n.remove();n=nx}h.remove()}})};
 
+// =====================================================================
+// ---------- Scanner v2 (6 Dec): HD camera + focus + torch/zoom, ZXing (APK/WebView) ya BarcodeDetector (Chrome),
+// EAN check-digit, IMEI Luhn, 2 dafa same number, kai barcode hon to chunna ----------
+// =====================================================================
+const ZX_URL='https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.4/dist/iife/reader/index.js';
+let SC=null;
+function eanOk(s){if(!/^(\d{8}|\d{12}|\d{13})$/.test(s))return false;const d=s.split('').map(Number);const c=d.pop();let t=0;d.reverse().forEach((x,i)=>t+=x*(i%2===0?3:1));return(10-t%10)%10===c}
+function imeiOk(s){if(!/^\d{15}$/.test(s))return false;let t=0;for(let i=0;i<15;i++){let d=+s[14-i];if(i%2){d*=2;if(d>9)d-=9}t+=d}return t%10===0}
+function scClean(raw,mode){const v=String(raw||'').trim();const d=v.replace(/\D/g,'');
+ if(mode==='imei'){if(imeiOk(d))return d;const m=v.match(/\d{15}/g);if(m)for(const x of m)if(imeiOk(x))return x;return null}
+ if(eanOk(d))return d;if(/^\d{6,8}$/.test(d)&&/upc_e|UPC-E/i.test(raw&&raw.f||''))return d;return null}
+function zxLoad(){if(window.ZXingWASM)return Promise.resolve();if(window._zxP)return window._zxP;
+ window._zxP=new Promise((ok,no)=>{const t=document.createElement('script');t.src=ZX_URL;t.onload=ok;t.onerror=()=>{window._zxP=null;no(new Error('scanner library'))};document.head.appendChild(t)});return window._zxP}
+async function scDetector(mode){
+ if('BarcodeDetector' in window){try{const sup=await BarcodeDetector.getSupportedFormats();const want=mode==='imei'?['code_128','code_39','itf']:['ean_13','ean_8','upc_a','upc_e'];const f=want.filter(x=>sup.includes(x));
+  if(f.length){const det=new BarcodeDetector({formats:f});return async cv=>(await det.detect(cv)).map(b=>({text:b.rawValue,f:b.format}))}}catch(e){}}
+ await zxLoad();const formats=mode==='imei'?['Code128','Code39','ITF']:['EAN-13','EAN-8','UPC-A','UPC-E'];
+ return async cv=>{const id=cv.getContext('2d').getImageData(0,0,cv.width,cv.height);const r=await ZXingWASM.readBarcodes(id,{formats,tryHarder:true,tryRotate:true,tryInvert:false,maxNumberOfSymbols:4});return r.filter(x=>x.isValid!==false).map(x=>({text:x.text,f:x.format}))}}
+async function scan(cb,imeiOnly){
+ const mode=imeiOnly?'imei':(imeiOnly==='imei'?'imei':'ean');stopScan(true);
+ const title=mode==='imei'?'IMEI scan':'Box barcode (EAN) scan';
+ $('sheet').innerHTML=`<h2>📷 ${title}</h2><p class="muted" id="sc_msg">Starting camera...</p>
+ <div id="scanbox" style="position:relative;background:#000;border-radius:12px;overflow:hidden"><video id="sv" playsinline muted autoplay style="width:100%;display:block"></video>
+ <div style="position:absolute;width:auto;background:transparent;left:8%;right:8%;top:35%;height:30%;border:3px solid #22c55e;border-radius:10px;box-shadow:0 0 0 2000px #0006;pointer-events:none"></div>
+ <div style="position:absolute;width:auto;left:8%;right:8%;top:50%;height:2px;background:#ef4444;opacity:.7;pointer-events:none"></div></div>
+ <div id="sc_ctl" style="display:flex;gap:8px;align-items:center;margin-top:8px"></div>
+ <div id="sc_pick"></div>
+ <p class="muted" style="margin:8px 0 2px">${mode==='imei'?'Put only the IMEI barcode inside the green box. Hold the phone 10-15 cm away.':'Put only the box barcode (under the EAN number) inside the green box.'}</p>
+ <label>Or type the number</label><div class="scanrow"><input id="sc_man" inputmode="numeric" placeholder="${mode==='imei'?'15 digit IMEI':'Barcode number'}"><button class="btn" onclick="scManual()">OK</button></div>
+ <button class="btn sec full" onclick="stopScan()">Close</button>`;
+ $('modal').classList.add('show');
+ const S=SC={cb,mode,stream:null,track:null,on:true,hits:{},det:null,cv:document.createElement('canvas'),busy:false};
+ try{
+  S.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+  if(SC!==S||!S.on){S.stream.getTracks().forEach(t=>t.stop());return}
+  S.track=S.stream.getVideoTracks()[0];
+  try{await S.track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+  const v=$('sv');v.srcObject=S.stream;await v.play();
+  scControls(S);
+  $('sc_msg').textContent='Loading scanner...';
+  S.det=await scDetector(mode);
+  if(SC!==S||!S.on)return;
+  $('sc_msg').textContent='Scanning... hold steady';
+  scLoop(S);
+ }catch(e){const m=$('sc_msg');if(m)m.textContent=(e&&e.message==='scanner library')?'Scanner did not load. Check internet, or type the number below.':'Camera did not open. Allow camera permission, or type the number below / use a scanner machine.'}
+}
+function scControls(S){const c=$('sc_ctl');if(!c||!S.track)return;let cap={};try{cap=S.track.getCapabilities?S.track.getCapabilities():{}}catch(e){}let h='';
+ if(cap.torch)h+=`<button class="btn sec sm" id="sc_t" onclick="scTorch()">🔦 Light</button>`;
+ if(cap.zoom&&cap.zoom.max>cap.zoom.min){const z=Math.min(cap.zoom.max,Math.max(cap.zoom.min,2));h+=`<span class="muted">Zoom</span><input type="range" style="flex:1" min="${cap.zoom.min}" max="${Math.min(cap.zoom.max,5)}" step="${cap.zoom.step||0.1}" value="${cap.zoom.min}" oninput="scZoom(this.value)">`}
+ c.innerHTML=h}
+async function scTorch(){if(!SC||!SC.track)return;SC.torch=!SC.torch;try{await SC.track.applyConstraints({advanced:[{torch:SC.torch}]})}catch(e){}const b=$('sc_t');if(b)b.className='btn sm '+(SC.torch?'':'sec')}
+async function scZoom(z){if(!SC||!SC.track)return;try{await SC.track.applyConstraints({advanced:[{zoom:+z}]})}catch(e){}}
+async function scLoop(S){
+ while(SC===S&&S.on){
+  const v=$('sv');if(!v){break}
+  if(v.videoWidth&&!document.hidden){
+   const W=v.videoWidth,H=v.videoHeight,sx=Math.round(W*0.04),sw=Math.round(W*0.92),sy=Math.round(H*0.30),sh=Math.round(H*0.40);
+   const k=Math.min(1,1600/sw);S.cv.width=Math.round(sw*k);S.cv.height=Math.round(sh*k);
+   const g=S.cv.getContext('2d',{willReadFrequently:true});g.drawImage(v,sx,sy,sw,sh,0,0,S.cv.width,S.cv.height);
+   let res=[];try{res=await S.det(S.cv)}catch(e){}
+   if(SC!==S||!S.on)break;
+   const ok=[...new Set(res.map(r=>scClean(Object.assign(new String(r.text),{f:r.f}),S.mode)).filter(Boolean))];
+   if(ok.length>1){scChoose(S,ok);}
+   else if(ok.length===1){const x=ok[0];S.hits[x]=(S.hits[x]||0)+1;Object.keys(S.hits).forEach(y=>{if(y!==x)S.hits[y]=0});
+    const m=$('sc_msg');if(m)m.textContent='Reading: '+x+' ...';
+    if(S.hits[x]>=2){scDone(x);break}}
+  }
+  await sleep(90);
+ }
+}
+function scChoose(S,arr){const p=$('sc_pick');if(!p)return;const k=arr.slice().sort().join(',');if(p.dataset.k===k)return;p.dataset.k=k;
+ p.innerHTML=`<p class="muted" style="margin:8px 0 4px"><b>${arr.length} barcodes found.</b> Tap the correct one:</p>`+arr.map(x=>`<button class="sg" onclick="scDone('${x}')"><b>${x}</b></button>`).join('')}
+function scManual(){if(!SC)return;const d=val('sc_man').replace(/\D/g,'');if(!d)return;
+ if(SC.mode==='imei'&&!imeiOk(d)&&!confirm(d.length!==15?'IMEI has 15 digits, this one has '+d.length+'. Use it anyway?':'This IMEI number looks wrong (check digit). Use it anyway?'))return;
+ if(SC.mode==='ean'&&!eanOk(d)&&!confirm('This barcode number looks wrong (check digit). Use it anyway?'))return;scDone(d)}
+function scDone(v){if(!SC)return;const cb=SC.cb;stopScan();if(navigator.vibrate)navigator.vibrate(80);try{cb(v)}catch(e){console.error(e)}}
+function stopScan(keep){if(SC){SC.on=false;try{if(SC.torch&&SC.track)SC.track.applyConstraints({advanced:[{torch:false}]}).catch(()=>{})}catch(e){}if(SC.stream)SC.stream.getTracks().forEach(t=>t.stop());SC=null}
+ if(window.scanStream){try{scanStream.getTracks().forEach(t=>t.stop())}catch(e){}scanStream=null}if(window.scanLib){try{scanLib.stop().catch(()=>{})}catch(e){}scanLib=null}
+ if(!keep)closeM()}
+// modal ke bahar click: camera band
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&SC)stopScan(true)},true);
+// Cash sale ka 📷: IMEI mode
+const _saleV2=views.sale;views.sale=()=>{_saleV2();const b=[...document.querySelectorAll('#main .scanrow button')].find(x=>/scan\(/.test(x.getAttribute('onclick')||''));
+ if(b)b.onclick=()=>scan(v=>{const m=db.mobiles.find(x=>x.status==='stock'&&x.imei===v);if(m)saleAdd({m});else alert('This IMEI was not found in stock: '+v)},true)};
+if(!('BarcodeDetector' in window))setTimeout(()=>zxLoad().catch(()=>{}),4000);
+
+// =====================================================================
+// ---------- Activity (6 Dec): app kholne ka waqt (touch_seen) + Super Admin mein entries ginti + aakhri kaam ----------
+// =====================================================================
+async function seenPing(force){try{if(!CL.sb||!CL.member||CL.member.role==='admin'||!navigator.onLine)return;const n=Date.now();if(!force&&n-(window._seenT||0)<60000)return;window._seenT=n;await CL.sb.rpc('touch_seen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')seenPing()});
+setInterval(()=>seenPing(),5*60000);setTimeout(()=>seenPing(true),4000);
+const _cloudLoginA=cloudLogin;cloudLogin=async function(){await _cloudLoginA();seenPing(true)};
+const ACT_T={customers:'Customer',plans:'Instalment account',payments:'Instalment payment',sales:'Cash sale',products:'Stock item',dealers:'Dealer',dealer_tx:'Dealer entry',investors:'Investor',investor_tx:'Investor entry',site_content:'Website text',shops:'Shop settings',payment_proofs:'Payment proof'};
+function actLine(r){const a=r.cancelled==='true'?'cancelled':r.act==='INSERT'?'added':r.act==='DELETE'?'deleted':'updated';const w=r.what&&/^\d+(\.\d+)?$/.test(r.what)&&/payments|sales|dealer_tx|investor_tx/.test(r.t)?rs(r.what):r.what;
+ return`<div class="item" style="padding:6px 0"><div><b>${esc(ACT_T[r.t]||r.t)}</b> ${a}${w?' · '+esc(w):''}<br><span class="muted">${esc(r.who||'')} · ${fmtDT(r.at)} (${agoTxt(r.at)})</span></div></div>`}
+renderSuperAdmin=async function(){
+ $('app').innerHTML=`<header><div><b>🛡️ Super Admin</b><br><small>Qureshi Software Hub</small></div><div><button class="btn sec sm" onclick="renderSuperAdmin()">↻</button> <button class="btn sec sm" onclick="cloudLogout()">Logout</button></div></header><main id="main"><div class="card"><p>⏳ Loading...</p></div></main>`;
+ if(!navigator.onLine){$('main').innerHTML='<div class="card"><p class="muted">No internet.</p><button class="btn" onclick="renderSuperAdmin()">Try again</button></div>';return}
+ const{data,error}=await CL.sb.rpc('admin_overview');if(error){$('main').innerHTML='<div class="card"><p class="muted">'+esc(error.message)+'</p><button class="btn" onclick="renderSuperAdmin()">Try again</button></div>';return}
+ const shops=data||[];const logins=shops.reduce((a,s)=>a+s.members.length,0);
+ const roleTag=r=>({owner:'👑 Owner',staff:'🧑‍💼 Staff',investor:'🤝 Investor',customer:'👤 Customer'}[r]||r);
+ const box=(l,v)=>`<div class="stat"><span>${l}</span><b>${v}</b></div>`;
+ $('main').innerHTML=`<div class="hello"><div><small>${greet()},</small><b>Super Admin 🛡️</b><span>Only you can see this page</span></div><div class="hdate"><b>${shops.length}</b><span>Shops</span><small>${logins} logins</small></div></div>
+ ${shops.map(s=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><h2 style="margin:0">🏪 ${esc(s.name)}</h2><span class="muted">Code: <b>${esc(s.code)}</b> · ${s.customers} customers · ${s.plans} instalment accounts<br>Storage used: <b>${((s.storage_bytes||0)/1048576).toFixed(1)} MB</b> (${s.files||0} photos)</span></div><span class="pill ${s.active?'p-ok':'p-late'}">${s.active?'Active':'Disabled'}</span></div>
+  <h3>Entries</h3><div class="stats" style="grid-template-columns:1fr 1fr 1fr">${box('Today',s.entries_today||0)}${box('Last 7 days',s.entries_7d||0)}${box('Total',s.entries_total||0)}</div>
+  <p class="muted" style="margin:6px 0 0">Last entry: <b>${s.last_entry?fmtDT(s.last_entry)+' ('+agoTxt(s.last_entry)+')':'None yet'}</b></p>
+  <details style="margin-top:6px"><summary class="btn sec sm">📋 Recent activity (${(s.recent||[]).length})</summary>${(s.recent||[]).map(actLine).join('')||'<p class="muted">No activity yet</p>'}</details>
+  <h3>Logins</h3>${s.members.map(m=>`<div class="item"><div><b>${esc(m.name)}</b> <span class="muted">${roleTag(m.role)}</span> ${m.active?'':'<span class="pill p-late">Disabled</span>'}<br><span class="muted">Login: <b>${esc(m.login||'')}</b><br>📱 Last opened app: <b>${m.last_seen?fmtDT(m.last_seen)+' ('+agoTxt(m.last_seen)+')':'Never'}</b><br>🔑 Last password login: ${fmtDT(m.last_sign_in)}</span></div><div style="white-space:nowrap"><button class="btn sec sm" onclick="saPw('${m.id}')">Password</button> <button class="btn ${m.active?'red':''} sm" onclick="saMember('${m.id}',${!m.active})">${m.active?'Disable':'Enable'}</button></div></div>`).join('')||'<p class="muted">No logins</p>'}
+  <details style="margin-top:10px"><summary class="btn sec sm">➕ Add staff / partner login</summary><div class="row"><div><label>Name</label><input id="sa_n_${s.id}"></div><div><label>Role</label><select id="sa_r_${s.id}"><option value="staff">Staff (limited)</option><option value="owner">Partner / 2nd Owner (full)</option></select></div></div><div class="row"><div><label>Login name</label><input id="sa_l_${s.id}" autocapitalize="none"></div><div><label>Password (min 6)</label><input id="sa_p_${s.id}"></div></div><button class="btn" onclick="saAddMember('${s.id}')">Create login</button></details>
+  <h3>Features</h3><div class="item"><div><b>🎧 Accessories</b> <span class="pill ${s.accessories?'p-ok':'p-none'}">${s.accessories?'On':'Off'}</span><br><span class="muted">${s.accessories?'Shown in app and website':'Hidden in app and website'}</span></div><button class="btn ${s.accessories?'red':''} sm" onclick="saAcc('${s.id}',${!s.accessories})">${s.accessories?'Turn Off':'Turn On'}</button></div>
+  <div style="margin-top:10px"><button class="btn ${s.active?'red':''} sm" onclick="saShop('${s.id}',${!s.active})">${s.active?'Disable this shop':'Enable this shop'}</button></div></div>`).join('')}
+ <div class="card"><h2>➕ New Shop (new client)</h2><div class="row"><div><label>Shop name</label><input id="ns_name" placeholder="e.g. Ali Mobile Zone"></div><div><label>Shop code (small letters)</label><input id="ns_code" autocapitalize="none" placeholder="e.g. alimobile"></div></div>
+  <div class="row"><div><label>Owner name</label><input id="ns_on"></div><div><label>Phone</label><input id="ns_ph" inputmode="tel"></div></div>
+  <div class="row"><div><label>Owner login name</label><input id="ns_ol" autocapitalize="none"></div><div><label>Owner password (min 6)</label><input id="ns_op"></div></div><button class="btn" onclick="saNewShop()">Create shop</button></div>
+ <div class="card"><h2>🔑 Change my password</h2><div class="row"><div><label>New password</label><input id="st_pw1" type="password"></div><div><label>Repeat</label><input id="st_pw2" type="password"></div></div><button class="btn" onclick="cloudMyPw()">Change password</button></div>`;
+};
+
+// ---------- Accessories On/Off har dukaan (9 Dec): shops.accessories (sirf Super Admin badal sakta) ----------
+async function saAcc(sid,on){if(!confirm(on?'Turn ON accessories for this shop? Owner will see accessories in app and website.':'Turn OFF accessories for this shop? They will be hidden in app and website.'))return;const{error}=await CL.sb.rpc('admin_set_shop_accessories',{p_shop:sid,p_on:on});if(error)return alert(error.message);renderSuperAdmin()}
+const _cloudPullAcc=cloudPull;cloudPull=async function(f){const ok=await _cloudPullAcc(f);if(ok&&db&&CL.sb&&shopId()){try{const{data}=await CL.sb.from('shops').select('accessories').eq('id',shopId()).single();if(data){db.settings.accessories=!!data.accessories;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}}catch(e){}}return ok};
+const _renderAcc=render;render=function(){HIDE_ACC=!(db&&db.settings&&db.settings.accessories===true);return _renderAcc()};
+
 window.CL=CL;window.__clBoot=true;render();
 cloudInit().catch(e=>console.error(e)).finally(()=>{window.__clBoot=false;window.__clReady=true;if(CL.member&&(db||CL.member.role==='investor'||CL.member.role==='admin'))role=CL.member.role;render()});
 </script>
