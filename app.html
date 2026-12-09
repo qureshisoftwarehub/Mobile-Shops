@@ -1379,6 +1379,32 @@ renderCloudLogin=function(){
   setTimeout(()=>{const lg=$('cl_login');$(lg&&lg.value?'cl_pw':'cl_login')?.focus()},50);
 };
 
+// ---------- Login v3 (9 Dec): sirf login name + password, shop code bilkul nahi. Code server se (login_codes RPC) ----------
+renderCloudLogin=function(){
+  const l=lsGet(CK.last,{});
+  $('app').innerHTML=`<div class="login card"><div class="brand"><div class="lg">📱</div><b>Easy Instalment</b><small>Mobile Shop & Instalment Manager</small></div>
+  <input id="cl_code" type="hidden" value="">
+  <label>Login name</label><input id="cl_login" value="${esc(l.login||'')}" autocapitalize="none" placeholder="Your login name">
+  <label>Password</label><input id="cl_pw" type="password" onkeydown="if(event.key==='Enter')cloudLogin()">
+  <button class="btn full" id="cl_btn" onclick="cloudLogin()">Login</button>
+  <p class="muted" id="cl_msg">${!window.supabase?'No internet. Internet is needed for the first login.':''}</p></div>`;
+  setTimeout(()=>{const lg=$('cl_login');$(lg&&lg.value?'cl_pw':'cl_login')?.focus()},50);
+};
+const _cloudLoginV3=cloudLogin;cloudLogin=async function(){
+  const login=val('cl_login').toLowerCase(),pw=$('cl_pw').value;
+  if(!login||!pw)return alert('Enter login name and password');
+  if(!CL.sb){if(window.supabase)CL.sb=window.supabase.createClient(CL.cfg.supabaseUrl,CL.cfg.supabaseKey,{db:{schema:CL.cfg.schema||'mobileshop'},auth:{persistSession:true,autoRefreshToken:true,storageKey:'ms_auth'}});else return alert('No internet')}
+  $('cl_btn').disabled=true;$('cl_msg').textContent='Logging in...';
+  let codes=[];try{const{data}=await CL.sb.rpc('login_codes',{p_login:login});codes=data||[]}catch(e){}
+  if(!codes.length&&CL.cfg.siteShop)codes=[CL.cfg.siteShop];
+  let code=codes[0]||'';
+  if(codes.length>1){code='';for(const c of codes){const{error}=await CL.sb.auth.signInWithPassword({email:login+'@'+c+'.mobileshop.local',password:pw});if(!error){code=c;break}}
+    if(!code){$('cl_btn').disabled=false;$('cl_msg').textContent='';return alert('Wrong login name or password')}}
+  if(!code){$('cl_btn').disabled=false;$('cl_msg').textContent='';return alert('Wrong login name or password')}
+  $('cl_code').value=code;$('cl_btn').disabled=false;
+  await _cloudLoginV3();
+};
+
 window.CL=CL;window.__clBoot=true;render();
 cloudInit().catch(e=>console.error(e)).finally(()=>{window.__clBoot=false;window.__clReady=true;if(CL.member&&(db||CL.member.role==='investor'||CL.member.role==='admin'))role=CL.member.role;render()});
 </script>
