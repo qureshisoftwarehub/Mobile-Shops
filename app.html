@@ -1363,6 +1363,22 @@ async function saAcc(sid,on){if(!confirm(on?'Turn ON accessories for this shop? 
 const _cloudPullAcc=cloudPull;cloudPull=async function(f){const ok=await _cloudPullAcc(f);if(ok&&db&&CL.sb&&shopId()){try{const{data}=await CL.sb.from('shops').select('accessories').eq('id',shopId()).single();if(data){db.settings.accessories=!!data.accessories;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}}catch(e){}}return ok};
 const _renderAcc=render;render=function(){HIDE_ACC=!(db&&db.settings&&db.settings.accessories===true);return _renderAcc()};
 
+// ---------- Login: client ko sirf login + password (9 Dec). Shop code config.siteShop se khud; "Other shop / Admin" se khulta ----------
+function clToggleCode(){window._showCode=!window._showCode;renderCloudLogin()}
+renderCloudLogin=function(){
+  const l=lsGet(CK.last,{});const site=(CL.cfg&&CL.cfg.siteShop)||'';
+  if(window._showCode===undefined)window._showCode=!site||(!!l.code&&l.code!==site);
+  const show=window._showCode;const code=show?(l.code||site):site;const login=l.code===code?(l.login||''):'';
+  $('app').innerHTML=`<div class="login card"><div class="brand"><div class="lg">📱</div><b>Easy Instalment</b><small>Mobile Shop & Instalment Manager</small></div>
+  <div style="${show?'':'display:none'}"><label>Shop code</label><input id="cl_code" value="${esc(code)}" autocapitalize="none" placeholder="e.g. umar"></div>
+  <label>Login name</label><input id="cl_login" value="${esc(login)}" autocapitalize="none" placeholder="Your login name">
+  <label>Password</label><input id="cl_pw" type="password" onkeydown="if(event.key==='Enter')cloudLogin()">
+  <button class="btn full" id="cl_btn" onclick="cloudLogin()">Login</button>
+  <p class="muted" id="cl_msg">${!window.supabase?'No internet. Internet is needed for the first login.':''}</p>
+  ${site?`<p style="text-align:center;margin:8px 0 0"><a href="#" style="color:#94a3b8;font-size:13px" onclick="event.preventDefault();clToggleCode()">${show?'Back to shop login':'Other shop / Admin'}</a></p>`:''}</div>`;
+  setTimeout(()=>{const lg=$('cl_login');$(lg&&lg.value?'cl_pw':'cl_login')?.focus()},50);
+};
+
 window.CL=CL;window.__clBoot=true;render();
 cloudInit().catch(e=>console.error(e)).finally(()=>{window.__clBoot=false;window.__clReady=true;if(CL.member&&(db||CL.member.role==='investor'||CL.member.role==='admin'))role=CL.member.role;render()});
 </script>
