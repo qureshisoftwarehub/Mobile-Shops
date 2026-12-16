@@ -197,7 +197,7 @@ h1,h2{font-weight:800}
 .b.line{color:var(--ink);background:#fff;box-shadow:0 6px 18px #1e1e5014!important}
 .calc{border-radius:30px;box-shadow:0 30px 60px -10px #4f46e540,0 0 0 1px #ebecf5!important;transform:perspective(1200px) rotateY(-6deg) rotateX(3deg);transition:transform .5s;position:relative}
 .calc:hover{transform:perspective(1200px) rotateY(0) rotateX(0)}
-.calc:after{display:none}
+.calc:after,.calc:before{display:none!important}
 .calc:before{content:"";position:absolute;width:96px;height:190px;right:18px;top:-150px;border-radius:22px;background:conic-gradient(from 200deg at 60% 40%,#4f46e5,#a855f7,#ec4899,#f59e0b,#4f46e5);border:6px solid #1b1e2e;box-shadow:-20px 30px 40px #4f46e544;transform:rotate(14deg);z-index:-1;animation:fl 6s ease-in-out infinite}
 @keyframes fl{50%{transform:rotate(10deg) translateY(-14px)}}
 @media(max-width:900px){.calc:before{display:none}.calc{transform:none}.facts{gap:12px}}
@@ -227,6 +227,29 @@ input[type=range]{accent-color:#7c3aed}
 .gal .main{background:radial-gradient(70% 60% at 50% 45%,#ede9fe,#f6f6fc);box-shadow:0 30px 60px -20px #4f46e544}
 footer{background:var(--ink)!important;color:#9aa0b8}footer a:hover{color:#c4b5fd}
 footer .brand #fname{color:#fff}
+/* Theme 2 banner (namoone wala): 3D mobiles */
+.t2b{position:relative;text-align:center;padding:56px 22px 0;overflow:hidden}
+.t2b .bl{position:absolute;border-radius:50%;filter:blur(70px);pointer-events:none}
+.t2b h1{position:relative;font-size:clamp(44px,7vw,84px);line-height:1.02;letter-spacing:-.05em;font-weight:800}
+.t2b h1 span{background:var(--g3);-webkit-background-clip:text;background-clip:text;color:transparent}
+.t2b .sub{position:relative;color:var(--mut);font-size:clamp(16px,2vw,19px);margin:16px auto 24px;max-width:34em}
+.t2b .b{position:relative}
+.t2s{position:relative;perspective:1200px;height:clamp(230px,32vw,380px);margin:34px auto 0;max-width:900px}
+.t2p{position:absolute;left:50%;top:0;width:clamp(110px,15vw,190px);aspect-ratio:1/2;margin-left:calc(clamp(110px,15vw,190px)/-2);border-radius:clamp(20px,3vw,34px);background:linear-gradient(145deg,#2b2f45,#0a0b14);box-shadow:-30px 40px 60px rgba(60,40,140,.35);transform:rotateY(-28deg) rotateX(12deg) rotateZ(4deg);animation:t2f 6s ease-in-out infinite}
+.t2p:before{content:"";position:absolute;inset:7px;border-radius:inherit;background:conic-gradient(from 200deg at 60% 40%,#4f46e5,#a855f7,#ec4899,#f59e0b,#4f46e5)}
+.t2p.l{margin-left:calc(clamp(110px,15vw,190px)*-1.65);top:12%;transform:rotateY(30deg) rotateX(10deg) rotateZ(-8deg) scale(.82);animation-delay:-2s}
+.t2p.l:before{background:linear-gradient(160deg,#22d3ee,#3b82f6)}
+.t2p.r{margin-left:calc(clamp(110px,15vw,190px)*.65);top:12%;transform:rotateY(-40deg) rotateX(10deg) rotateZ(8deg) scale(.82);animation-delay:-4s}
+.t2p.r:before{background:linear-gradient(160deg,#fde68a,#f97316)}
+@keyframes t2f{50%{translate:0 -14px}}
+.t2c{position:absolute;z-index:2;background:rgba(255,255,255,.85);backdrop-filter:blur(10px);border-radius:16px;padding:10px 16px;font-size:13px;box-shadow:0 14px 30px rgba(80,60,160,.15);text-align:left;color:var(--mut)}
+.t2c b{display:block;font-size:19px;color:var(--ink);letter-spacing:-.03em}
+.t2c.a{left:6%;top:16%}.t2c.c{right:6%;top:38%}
+.t2r{max-width:1180px;margin:0 auto;padding:22px 22px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.t2r div{background:#fff;border-radius:22px;padding:20px;box-shadow:0 10px 30px #1e1e5012;color:var(--mut);font-size:15px}
+.t2r b{display:block;font-size:28px;color:var(--ink);letter-spacing:-.04em}
+@media(max-width:720px){.t2c{padding:8px 12px;font-size:12px}.t2c b{font-size:15px}.t2c.a{left:2%}.t2c.c{right:2%}.t2r{grid-template-columns:1fr 1fr;gap:10px}.t2r b{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.t2p{animation:none}}
 /* scroll par aahista aana */
 .sr{opacity:0;transform:translateY(28px) scale(.98);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
 .sr.in{opacity:1;transform:none}
@@ -317,7 +340,10 @@ function home(){const s=S.site,n=NAME();
  const inStock=S.items.filter(x=>x.stock>0),phones=inStock.filter(x=>x.kind==='mobile').length;
  const cats=[...new Set(S.items.map(x=>x.cat).filter(Boolean))];
  const wa=waLink('Assalam o Alaikum, I want a mobile on instalments.');
- $('page').innerHTML=`<a class="banner" href="/products" data-go="/products" aria-label="See phones in stock"><img src="/banner.jpg" alt="Mobile Shop: Your dream phone, made affordable. Buy, sell, easy installments." width="1536" height="1024" fetchpriority="high"></a><section class="hero"><div class="wrap"><div class="reveal"><h1>Take your new phone home today. Pay <span class="amt" id="hamt">Rs 0 a month</span></h1>
+ $('page').innerHTML=`<section class="t2b"><div class="bl" style="width:420px;height:300px;background:#c7d2fe;left:8%;top:120px"></div><div class="bl" style="width:420px;height:300px;background:#fbcfe8;right:8%;top:170px"></div>
+ <h1>Phone today.<br><span>Pay as you go.</span></h1><p class="sub">Latest smartphones on simple monthly instalments. Small advance, clear plan, receipt for every payment.</p><a class="b gold" href="/products" data-go="/products">Explore phones</a>
+ <div class="t2s"><div class="t2p l"></div><div class="t2p r"></div><div class="t2p"></div><div class="t2c a"><b>Rs 0</b>hidden charges</div><div class="t2c c"><b>3 to 12</b>month plans</div></div></section>
+ <div class="t2r"><div><b>${phones||'New'}</b>${phones?'phones in stock':'stock arriving'}</div><div><b>3 to 12</b>months to pay</div><div><b>Small</b>advance to start</div><div><b>1 day</b>to take it home</div></div><section class="hero"><div class="wrap"><div class="reveal"><h1>Take your new phone home today. Pay <span class="amt" id="hamt">Rs 0 a month</span></h1>
  <p class="lead">${esc(s.tagline||'Genuine mobile phones with a small advance and equal monthly instalments. Clear agreement, printed receipt for every payment.')}</p>
  <div class="btns"><a class="b gold" href="/products" data-go="/products">See phones in stock</a>${wa?`<a class="b wa" target="_blank" rel="noopener" href="${wa}">Ask on WhatsApp</a>`:''}<a class="b line" href="https://apps.qureshibrothers.digital/ms/app.html">Check my instalments</a></div>
  <div class="facts"><div><b>${phones||'New'}</b>${phones?'phones in stock now':'stock arriving'}</div><div><b>3 to 12</b>months to pay</div></div></div>
