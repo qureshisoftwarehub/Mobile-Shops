@@ -57,6 +57,7 @@ h1,h2,h3{font-family:"Bricolage Grotesque",Figtree,sans-serif;letter-spacing:-.0
 .fld label{display:flex;justify-content:space-between;font-weight:600;font-size:15px;margin-bottom:8px}
 .fld label output{font-family:"Bricolage Grotesque";font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:var(--note);height:28px}
+.cin{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font:600 16px Figtree;color:var(--txt);background:#fff}.cin:focus{outline:2px solid var(--note);border-color:transparent}.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .months{display:flex;gap:8px;flex-wrap:wrap}
 .months button{flex:1;min-width:56px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 0;font:600 15px Figtree;cursor:pointer;color:var(--txt)}
 .months button.on{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -269,7 +270,7 @@ footer .brand #fname{color:#fff}
 </div><div class="base"><span id="fcopy"></span><span>Prices and stock update live from the shop.</span></div></div></footer>
 <a class="wafab" id="wafab" style="display:none" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></a>
 <script>
-const S={sb:null,shop:null,site:{},items:[],cat:'',q:'',min:'',max:'',sort:'',pct:20,calc:{price:60000,adv:25,mon:12}};
+const S={sb:null,shop:null,site:{},items:[],cat:'',q:'',min:'',max:'',sort:'',pct:20,calc:{price:60000,pct:35,advRs:15000,mon:12}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rs=n=>'Rs '+Math.round(+n||0).toLocaleString('en-PK');
@@ -322,17 +323,22 @@ const FAQ=[['Can I buy a mobile on instalments?','Yes. Pay a small advance and t
  ['Is the calculator price final?','It is an estimate. Your exact plan is made at the shop and written on your agreement and receipt.'],
  ['How do I check my remaining instalments?','Ask the shop for your customer login, then sign in with the Login button at the top of this website.'],
  ['Are prices and stock on this website correct?','Yes. They come straight from our shop system and update on their own when a phone is sold.']];
-function calcHTML(){const c=S.calc;return`<div class="calc reveal d2" id="calc"><h3>Instalment calculator</h3><p class="note">Move the sliders to see your monthly instalment.</p>
- <div class="fld"><label for="c_p">Phone price <output id="o_p">${rs(c.price)}</output></label><input type="range" id="c_p" min="10000" max="500000" step="1000" value="${c.price}"></div>
- <div class="fld"><label for="c_a">Advance <output id="o_a">${c.adv}%</output></label><input type="range" id="c_a" min="10" max="60" step="5" value="${c.adv}"></div>
- <div class="fld"><label>Months</label><div class="months">${[3,6,9,12].map(m=>`<button type="button" data-m="${m}" class="${m===c.mon?'on':''}">${m}</button>`).join('')}</div></div>
- <div class="result"><div><span>Advance</span><br><b style="font-size:24px;color:var(--txt)" id="o_adv"></b></div><div style="text-align:right"><span>Every month</span><br><b id="o_mo"></b></div></div>
+function calcHTML(){const c=S.calc;return`<div class="calc reveal d2" id="calc"><h3>Instalment calculator</h3><p class="note">Type the price and see your monthly instalment.</p>
+ <div class="fld"><label for="c_p">Mobile price (Rs)</label><input class="cin" type="number" inputmode="numeric" id="c_p" min="0" step="500" value="${c.price}"></div>
+ <div class="cgrid"><div class="fld"><label for="c_r">Profit %</label><input class="cin" type="number" inputmode="decimal" id="c_r" min="0" step="1" value="${c.pct}"></div>
+ <div class="fld"><label for="c_a">Advance (Rs)</label><input class="cin" type="number" inputmode="numeric" id="c_a" min="0" step="500" value="${c.advRs}"></div></div>
+ <div class="fld"><label for="c_m">Months</label><div class="months">${[3,6,9,12].map(m=>`<button type="button" data-m="${m}" class="${m===c.mon?'on':''}">${m}</button>`).join('')}<input class="cin" type="number" inputmode="numeric" id="c_m" min="1" max="60" value="${c.mon}" style="flex:1;min-width:64px;text-align:center"></div></div>
+ <div class="result"><div><span>Total price on instalments</span><br><b style="font-size:24px;color:var(--txt)" id="o_tot"></b><br><span id="o_adv"></span></div><div style="text-align:right"><span>Every month</span><br><b id="o_mo"></b></div></div>
  <div class="sched" id="o_s"></div></div>`}
-function calcWire(){const c=S.calc;const upd=()=>{const r=plan(c.price,c.adv,c.mon);$('o_p').textContent=rs(c.price);$('o_a').textContent=c.adv+'%';$('o_adv').textContent=rs(r.adv);$('o_mo').textContent=rs(r.per);
-  const h=$('hamt');if(h)h.textContent=rs(r.per)+' a month';
+function calcWire(){const c=S.calc;const num=id=>Math.max(0,+$(id).value||0);
+ const upd=()=>{c.price=num('c_p');c.pct=num('c_r');c.advRs=num('c_a');c.mon=Math.max(1,Math.round(num('c_m'))||1);
+  const total=Math.round(c.price*(1+c.pct/100));const per=Math.max(0,Math.ceil((total-c.advRs)/c.mon/10)*10);
+  $('o_tot').textContent=rs(total);$('o_adv').textContent='Advance '+rs(c.advRs)+' · '+c.mon+' months';$('o_mo').textContent=rs(per);
+  const h=$('hamt');if(h)h.textContent=rs(per)+' a month';
+  document.querySelectorAll('.months button').forEach(x=>x.classList.toggle('on',+x.dataset.m===c.mon));
   const d=new Date();$('o_s').innerHTML=Array.from({length:Math.min(c.mon,12)},(_,i)=>{const x=new Date(d.getFullYear(),d.getMonth()+i,1);return`<i>${i===0?'Today':x.toLocaleDateString('en-GB',{month:'short'})}</i>`}).join('')};
- $('c_p').oninput=e=>{c.price=+e.target.value;upd()};$('c_a').oninput=e=>{c.adv=+e.target.value;upd()};
- document.querySelectorAll('.months button').forEach(b=>b.onclick=()=>{c.mon=+b.dataset.m;document.querySelectorAll('.months button').forEach(x=>x.classList.toggle('on',x===b));upd()});upd()}
+ ['c_p','c_r','c_a','c_m'].forEach(id=>$(id).oninput=upd);
+ document.querySelectorAll('.months button').forEach(b=>b.onclick=()=>{$('c_m').value=b.dataset.m;upd()});upd()}
 function home(){const s=S.site,n=NAME();
  meta(n+' – Mobile phones on easy monthly instalments',(s.tagline||'Buy the latest mobile phones on easy monthly instalments')+'. Live prices and stock. '+(s.address||''));
  ld('ld1',{"@context":"https://schema.org","@type":"MobilePhoneStore","name":n,"telephone":s.phone||undefined,"address":s.address||undefined,"url":location.origin,"openingHours":s.hours||undefined});
